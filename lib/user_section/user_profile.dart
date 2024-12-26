@@ -275,10 +275,11 @@ class _UserProfilePageState extends State<UserProfilePage>
           CircleAvatar(
             backgroundColor: Colors.white,
             radius: 60,
-            foregroundImage: _user.imageUrl != null
-                ? NetworkImage(_user.imageUrl!)
-                : const AssetImage('assets/images/default_profile.png')
-                    as ImageProvider,
+            foregroundImage:
+                _user.imageUrl != null && _user.imageUrl!.isNotEmpty
+                    ? NetworkImage('${Config.apiUrl}/${_user.imageUrl!}')
+                    : const AssetImage('assets/images/default_profile.png')
+                        as ImageProvider,
           ),
           Positioned(
             right: 0,
