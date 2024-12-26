@@ -1,0 +1,53 @@
+name: jugad_junction
+description: A futuristic and elegant login/register app for Jugad Junction
+
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: '>=2.19.0 <3.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  glassmorphism:
+  google_fonts:
+  lucide_icons:
+  http:
+  image_picker:
+  intl:
+  fluttertoast:
+  razorpay_flutter:
+  flutter_secure_storage:
+  http_parser:
+
+dev_dependencies:
+  flutter_native_splash:
+  flutter_launcher_icons:
+
+flutter_native_splash:
+  color: "#38b6ff"
+  image: "assets/icons/jugad-junction-splashscreen.png"
+  android: true
+  ios: true
+
+flutter_icons:
+  android: true
+  ios: true
+  image_path: "assets/icons/jugad-junction-logo.png"
+
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/
+  fonts:
+    - family: Orbitron
+      fonts:
+        - asset: assets/fonts/Orbitron-Regular.ttf
+        - asset: assets/fonts/Orbitron-Bold.ttf
+          weight: 700
