@@ -108,8 +108,8 @@ class CategoryList extends StatelessWidget {
                           borderRadius: BorderRadius.circular(12.0),
                           child: Image.network(
                             category.icon ?? 'assets/images/default.jpg',
-                            height: 60.0,
-                            width: 60.0,
+                            height: 120.0,
+                            width: 120.0,
                             fit: BoxFit.cover,
                             errorBuilder: (context, error, stackTrace) {
                               return Image.asset(
