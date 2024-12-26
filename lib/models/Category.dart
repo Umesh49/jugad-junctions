@@ -1,7 +1,7 @@
 import 'Service.dart';
 
 class Category {
-  final int? categoryId; // Keep categoryId as is
+  final int? categoryId;
   final String name;
   final String? description;
   final String? icon;
@@ -24,19 +24,20 @@ class Category {
         : [];
 
     return Category(
-      categoryId: json['categoryId'], // Keep categoryId as is
+      categoryId: json['categoryId'],
       name: json['name'],
       description: json['description'],
       icon: json['icon'],
-      createdAt:
-          json['createdAt'] != null ? DateTime.parse(json['createdAt']) : null,
+      createdAt: json['createdAt'] != null
+          ? DateTime.tryParse(json['createdAt'])
+          : null,
       services: services,
     );
   }
 
   Map<String, dynamic> toJson() {
     return {
-      'categoryId': categoryId, // Keep categoryId as is
+      'categoryId': categoryId,
       'name': name,
       'description': description,
       'icon': icon,
