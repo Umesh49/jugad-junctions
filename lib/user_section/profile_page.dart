@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:jugad_junction/components/premium_card.dart';
 import 'package:jugad_junction/theme/theme.dart';
-import 'package:jugad_junction/user_section/user_profile_page.dart';
+import 'package:jugad_junction/user_section/user_profile.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../config.dart';
@@ -153,8 +153,8 @@ class _ProfilePageState extends State<ProfilePage> {
         CircleAvatar(
           radius: 50,
           backgroundColor: AppTheme.secondaryColor,
-          backgroundImage: user.imageUrl != null
-              ? NetworkImage(user.imageUrl!)
+          foregroundImage: user.imageUrl != null
+              ? NetworkImage('${Config.apiUrl}/${user.imageUrl!}')
               : const AssetImage('assets/images/user.jpeg') as ImageProvider,
           child: user.imageUrl == null
               ? const Icon(LucideIcons.user,
@@ -172,11 +172,11 @@ class _ProfilePageState extends State<ProfilePage> {
               const SizedBox(height: AppTheme.smallSpacing),
               Text(user.email,
                   style: AppTheme.textTheme.bodyMedium
-                      ?.copyWith(color: Colors.white.withOpacity(0.7))),
+                      ?.copyWith(color: Colors.white.withValues(alpha: 0.7))),
               const SizedBox(height: AppTheme.smallSpacing),
               Text(user.phone ?? 'Phone not available',
                   style: AppTheme.textTheme.bodyMedium
-                      ?.copyWith(color: Colors.white.withOpacity(0.7))),
+                      ?.copyWith(color: Colors.white.withValues(alpha: 0.7))),
             ],
           ),
         ),
