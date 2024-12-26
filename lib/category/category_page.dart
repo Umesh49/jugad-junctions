@@ -29,7 +29,6 @@ class _CategoryPageState extends State<CategoryPage> {
   bool isLoading = true;
   String errorMessage = '';
 
-  // Fetch category and associated services from the API
   Future<void> fetchCategoryAndServices() async {
     try {
       final response = await http
@@ -37,29 +36,34 @@ class _CategoryPageState extends State<CategoryPage> {
 
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
-        setState(() {
-          categoryName = data['name'] ?? 'Unknown Category';
-          categoryDescription = data['description'] ?? '';
-          services = (data['services'] as List)
-              .map((service) => Service.fromJson(service))
-              .toList();
-          isLoading = false;
-        });
+        if (mounted) {
+          setState(() {
+            categoryName = data['name'] ?? 'Unknown Category';
+            categoryDescription = data['description'] ?? '';
+            services = (data['services'] as List)
+                .map((service) => Service.fromJson(service))
+                .toList();
+            isLoading = false;
+          });
+        }
       } else {
+        if (mounted) {
+          setState(() {
+            errorMessage = 'Failed to load category and services';
+            isLoading = false;
+          });
+        }
+      }
+    } catch (error) {
+      if (mounted) {
         setState(() {
-          errorMessage = 'Failed to load category and services';
+          errorMessage = 'Error: $error';
           isLoading = false;
         });
       }
-    } catch (error) {
-      setState(() {
-        errorMessage = 'Error: $error';
-        isLoading = false;
-      });
     }
   }
 
-  // Widget to build service images
   Widget _buildServiceImage(String? imageUrl) {
     return imageUrl != null
         ? Image.network(
@@ -74,7 +78,6 @@ class _CategoryPageState extends State<CategoryPage> {
         : _buildPlaceholderImage();
   }
 
-  // Placeholder image in case of an error or missing image
   Widget _buildPlaceholderImage() {
     return Container(
       width: 60,

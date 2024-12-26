@@ -2,7 +2,6 @@ const express = require('express');
 const { runQuery, getRows } = require('../database');
 const router = express.Router();
 
-// GET all categories
 router.get('/categories', async (req, res) => {
   try {
     const categories = await getRows('SELECT * FROM categories');
@@ -11,7 +10,7 @@ router.get('/categories', async (req, res) => {
     }
     res.status(200).json(categories);
   } catch (err) {
-    console.error(err);
+    console.error('Error fetching categories:', err.stack);
     res.status(500).json({ message: 'Error fetching categories', error: err.message });
   }
 });
@@ -20,7 +19,6 @@ router.get('/categories', async (req, res) => {
 router.post('/categories', async (req, res) => {
   const { name, description, icon } = req.body;
 
-  // Basic validation
   if (!name || !icon) {
     return res.status(400).json({ message: 'Name and icon are required' });
   }
@@ -38,7 +36,7 @@ router.post('/categories', async (req, res) => {
     };
     res.status(201).json(newCategory);
   } catch (err) {
-    console.error(err);
+    console.error('Error adding category:', err.stack);
     res.status(500).json({ message: 'Error adding category', error: err.message });
   }
 });
@@ -47,6 +45,7 @@ router.post('/categories', async (req, res) => {
 router.get('/categories/:categoryId', async (req, res) => {
   const { categoryId } = req.params;
 
+  // Validate categoryId
   if (isNaN(categoryId)) {
     return res.status(400).json({ message: 'Invalid category ID' });
   }
@@ -62,10 +61,9 @@ router.get('/categories/:categoryId', async (req, res) => {
     const servicesQuery = 'SELECT * FROM services WHERE categoryId = ?';
     const services = await getRows(servicesQuery, [categoryId]);
 
-    const response = { ...category[0], services };
-    return res.status(200).json(response);
+    res.status(200).json({ ...category[0], services: services.length ? services : 'No services available' });
   } catch (err) {
-    console.error(err);
+    console.error('Error fetching category:', err.stack);
     return res.status(500).json({ message: 'Error fetching category', error: err.message });
   }
 });
