@@ -5,6 +5,7 @@ class Service {
   final int categoryId;
   final String name;
   final String? description;
+  final String? longDescription;
   final double price;
   final String? imageUrl;
   final int? duration;
@@ -17,6 +18,7 @@ class Service {
     required this.categoryId,
     required this.name,
     this.description,
+    this.longDescription,
     required this.price,
     this.imageUrl,
     this.duration,
@@ -31,6 +33,7 @@ class Service {
       categoryId: json['categoryId'] as int,
       name: json['name'] as String,
       description: json['description'] as String?,
+      longDescription: json['longDescription'] as String?,
       price: json['price'] is int
           ? (json['price'] as int).toDouble()
           : json['price'] as double,
@@ -39,15 +42,14 @@ class Service {
       createdAt: json['createdAt'] != null
           ? DateTime.parse(json['createdAt'] as String)
           : null,
-      features: json['features'] != null
+      features: json['features'] is List
           ? List<String>.from(json['features'] as List)
-          : [],
-      providers: json['providers'] != null
-          ? (json['providers'] as List)
-              .map((providerJson) => ServiceProvider.fromJson(
+          : (json['features'] != null ? [json['features'] as String] : []),
+      providers: (json['providers'] as List<dynamic>?)
+              ?.map((providerJson) => ServiceProvider.fromJson(
                   providerJson as Map<String, dynamic>))
-              .toList()
-          : [],
+              .toList() ??
+          [],
     );
   }
 
@@ -57,6 +59,7 @@ class Service {
       'categoryId': categoryId,
       'name': name,
       'description': description,
+      'longDescription': longDescription,
       'price': price,
       'imageUrl': imageUrl,
       'duration': duration,
