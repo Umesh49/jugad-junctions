@@ -67,9 +67,9 @@ class _CategoryPageState extends State<CategoryPage> {
   Widget _buildServiceImage(String? imageUrl) {
     return imageUrl != null
         ? Image.network(
-            imageUrl,
-            width: 60,
-            height: 60,
+            '${Config.apiUrl}/${imageUrl}',
+            width: 130,
+            height: 100,
             fit: BoxFit.cover,
             errorBuilder: (context, error, stackTrace) {
               return _buildPlaceholderImage();
@@ -80,8 +80,8 @@ class _CategoryPageState extends State<CategoryPage> {
 
   Widget _buildPlaceholderImage() {
     return Container(
-      width: 60,
-      height: 60,
+      width: 150,
+      height: 150,
       decoration: BoxDecoration(
         color: AppTheme.secondaryColor,
         borderRadius: BorderRadius.circular(AppTheme.smallBorderRadius),

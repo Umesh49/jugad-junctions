@@ -107,15 +107,18 @@ class CategoryList extends StatelessWidget {
                         ClipRRect(
                           borderRadius: BorderRadius.circular(12.0),
                           child: Image.network(
-                            category.icon ?? 'assets/images/default.jpg',
+                            category.icon != null &&
+                                    category.icon!.startsWith('http')
+                                ? category.icon!
+                                : '${Config.apiUrl}/${category.icon ?? 'service/default.jpg'}', // Directly use Config.apiUrl
                             height: 120.0,
                             width: 120.0,
                             fit: BoxFit.cover,
                             errorBuilder: (context, error, stackTrace) {
                               return Image.asset(
                                 'assets/images/default.jpg',
-                                height: 60.0,
-                                width: 60.0,
+                                height: 120.0,
+                                width: 120.0,
                                 fit: BoxFit.cover,
                               );
                             },

@@ -18,18 +18,23 @@ class Category {
   });
 
   factory Category.fromJson(Map<String, dynamic> json) {
-    var servicesList = json['services'] as List<dynamic>?;
-    List<Service> services = servicesList != null
-        ? servicesList.map((service) => Service.fromJson(service)).toList()
-        : [];
+    // Safely check and cast the services list
+    var servicesList = json['services'];
+    List<Service> services = [];
+
+    if (servicesList is List) {
+      services = servicesList.map((service) {
+        return Service.fromJson(service as Map<String, dynamic>);
+      }).toList();
+    }
 
     return Category(
-      categoryId: json['categoryId'],
-      name: json['name'],
-      description: json['description'],
-      icon: json['icon'],
+      categoryId: json['categoryId'] as int?,
+      name: json['name'] as String,
+      description: json['description'] as String?,
+      icon: json['icon'] as String?,
       createdAt: json['createdAt'] != null
-          ? DateTime.tryParse(json['createdAt'])
+          ? DateTime.tryParse(json['createdAt'] as String)
           : null,
       services: services,
     );
