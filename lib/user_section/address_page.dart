@@ -28,119 +28,69 @@ class _AddressPageState extends State<AddressPage> {
     _fetchAddresses();
   }
 
-  void _showErrorSnackBar(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: Colors.red,
-      ),
-    );
+  // General function for showing SnackBars
+  void _showSnackBar(String message, Color backgroundColor) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(message),
+      backgroundColor: backgroundColor,
+    ));
   }
 
-  void _showSuccessSnackBar(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: Colors.green,
-      ),
-    );
-  }
-
+  // Fetch addresses with centralized error handling
   Future<void> _fetchAddresses() async {
     setState(() => isLoading = true);
     try {
       final response = await http.get(Uri.parse(apiUrl));
-
       if (response.statusCode == 200) {
-        final Map<String, dynamic> data = json.decode(response.body);
+        final List<dynamic> data = json.decode(response.body)['addresses'];
         setState(() {
-          addresses = (data['addresses'] as List)
-              .map((item) => Address.fromJson(item))
-              .toList();
+          addresses = data.map((item) => Address.fromJson(item)).toList();
         });
-      } else if (response.statusCode == 404) {
-        setState(() => addresses = []);
       } else {
-        _showErrorSnackBar('Failed to load addresses: ${response.statusCode}');
+        _showSnackBar(
+            'Failed to load addresses: ${response.statusCode}', Colors.red);
       }
     } catch (e) {
-      _showErrorSnackBar('Error fetching addresses: $e');
+      _showSnackBar('Error fetching addresses: $e', Colors.red);
     } finally {
       setState(() => isLoading = false);
     }
   }
 
-  Future<void> _addAddress(Address newAddress) async {
-    try {
-      final response = await http.post(
-        Uri.parse(apiUrl),
-        headers: {"Content-Type": "application/json"},
-        body: json.encode({
-          'street': newAddress.street,
-          'city': newAddress.city,
-          'state': newAddress.state,
-          'postalCode': newAddress.postalCode,
-          'country': newAddress.country,
-        }),
-      );
+  // API call function for adding, editing, or deleting addresses
+  Future<void> _handleApiRequest(String method, Address address,
+      [int? addressId]) async {
+    final url = addressId == null ? apiUrl : '$apiUrl/$addressId';
+    final Map<String, dynamic> body = {
+      'street': address.street,
+      'city': address.city,
+      'state': address.state,
+      'postalCode': address.postalCode,
+      'country': address.country,
+    };
 
-      if (response.statusCode == 201) {
-        _showSuccessSnackBar('Address added successfully');
+    try {
+      final response = await (method == 'POST'
+          ? http.post(Uri.parse(url),
+              headers: {"Content-Type": "application/json"},
+              body: json.encode(body))
+          : method == 'PUT'
+              ? http.put(Uri.parse(url),
+                  headers: {"Content-Type": "application/json"},
+                  body: json.encode(body))
+              : http.delete(Uri.parse(url),
+                  headers: {"Content-Type": "application/json"}));
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        _showSnackBar('Operation successful', Colors.green);
         _fetchAddresses();
       } else {
-        _showErrorSnackBar('Failed to add address: ${response.statusCode}');
+        _showSnackBar(
+            'Failed to ${method == 'POST' ? 'add' : method == 'PUT' ? 'update' : 'delete'} address',
+            Colors.red);
       }
     } catch (e) {
-      _showErrorSnackBar('Error adding address: $e');
-    }
-  }
-
-  Future<void> _editAddress(Address updatedAddress) async {
-    final String editUrl = '$apiUrl/${updatedAddress.addressId}';
-
-    try {
-      final response = await http.put(
-        Uri.parse(editUrl),
-        headers: {"Content-Type": "application/json"},
-        body: json.encode({
-          'street': updatedAddress.street,
-          'city': updatedAddress.city,
-          'state': updatedAddress.state,
-          'postalCode': updatedAddress.postalCode,
-          'country': updatedAddress.country,
-        }),
-      );
-
-      if (response.statusCode == 200) {
-        _showSuccessSnackBar('Address updated successfully');
-        _fetchAddresses();
-      } else {
-        _showErrorSnackBar('Failed to update address: ${response.statusCode}');
-      }
-    } catch (e) {
-      _showErrorSnackBar('Error editing address: $e');
-    }
-  }
-
-  Future<void> _deleteAddress(int addressId) async {
-    final String deleteUrl = '$apiUrl/$addressId';
-
-    try {
-      final response = await http.delete(
-        Uri.parse(deleteUrl),
-        headers: {"Content-Type": "application/json"},
-      );
-
-      if (response.statusCode == 200) {
-        _showSuccessSnackBar('Address deleted successfully');
-        setState(() {
-          addresses.removeWhere((address) => address.addressId == addressId);
-        });
-      } else {
-        _showErrorSnackBar('Failed to delete address: ${response.statusCode}');
-      }
-    } catch (e) {
-      _showErrorSnackBar('Error deleting address: $e');
+      _showSnackBar('Error performing action: $e', Colors.red);
     }
   }
 
@@ -157,7 +107,8 @@ class _AddressPageState extends State<AddressPage> {
             onPressed: () {
               showDialog(
                 context: context,
-                builder: (context) => AddressDialog(onSave: _addAddress),
+                builder: (context) => AddressDialog(
+                    onSave: (address) => _handleApiRequest('POST', address)),
               );
             },
           ),
@@ -174,14 +125,14 @@ class _AddressPageState extends State<AddressPage> {
                     return Card(
                       margin: const EdgeInsets.all(8.0),
                       child: ListTile(
-                        title: Text(
-                          address.street,
-                          style: TextStyle(color: AppTheme.textColor),
-                        ),
+                        title: Text(address.street,
+                            style: TextStyle(color: AppTheme.textColor)),
                         subtitle: Text(
                           '${address.city}, ${address.state}\n${address.postalCode}, ${address.country}',
                           style: TextStyle(
-                              color: AppTheme.textColor.withOpacity(0.7)),
+                            color: AppTheme.textColor.withValues(
+                                alpha: (AppTheme.textColor.a * 0.7).toDouble()),
+                          ),
                         ),
                         trailing: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -194,7 +145,9 @@ class _AddressPageState extends State<AddressPage> {
                                   context: context,
                                   builder: (context) => AddressDialog(
                                     address: address,
-                                    onSave: _editAddress,
+                                    onSave: (updatedAddress) =>
+                                        _handleApiRequest('PUT', updatedAddress,
+                                            address.addressId),
                                   ),
                                 );
                               },
@@ -211,13 +164,14 @@ class _AddressPageState extends State<AddressPage> {
                                         'Are you sure you want to delete this address?'),
                                     actions: [
                                       TextButton(
-                                        onPressed: () => Navigator.pop(context),
-                                        child: const Text('Cancel'),
-                                      ),
+                                          onPressed: () =>
+                                              Navigator.pop(context),
+                                          child: const Text('Cancel')),
                                       TextButton(
                                         onPressed: () {
                                           Navigator.pop(context);
-                                          _deleteAddress(address.addressId!);
+                                          _handleApiRequest('DELETE', address,
+                                              address.addressId);
                                         },
                                         child: const Text('Delete'),
                                       ),
@@ -240,11 +194,8 @@ class AddressDialog extends StatefulWidget {
   final Address? address;
   final void Function(Address) onSave;
 
-  const AddressDialog({
-    Key? key,
-    this.address,
-    required this.onSave,
-  }) : super(key: key);
+  const AddressDialog({Key? key, this.address, required this.onSave})
+      : super(key: key);
 
   @override
   _AddressDialogState createState() => _AddressDialogState();
@@ -306,9 +257,7 @@ class _AddressDialogState extends State<AddressDialog> {
   @override
   Widget build(BuildContext context) {
     return Dialog(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Container(
         padding: const EdgeInsets.all(16),
         constraints: const BoxConstraints(maxWidth: 400),
@@ -373,33 +322,16 @@ class _AddressDialogState extends State<AddressDialog> {
                   validator: (value) => _validateField(value, 'Country'),
                   prefixIcon: const Icon(Icons.flag),
                   textInputAction: TextInputAction.done,
-                  onFieldSubmitted: (_) => _handleSubmit(),
                 ),
                 const SizedBox(height: 24),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    TextButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      child: Text(
-                        'Cancel',
-                        style: TextStyle(color: AppTheme.textColor),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    ElevatedButton(
-                      onPressed: _handleSubmit,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.primaryColor,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 24,
-                          vertical: 12,
-                        ),
-                      ),
-                      child: Text(widget.address == null ? 'Add' : 'Save'),
-                    ),
-                  ],
+                ElevatedButton(
+                  onPressed: _handleSubmit,
+                  style: ElevatedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    backgroundColor: AppTheme.primaryColor,
+                  ),
+                  child: Text(
+                      widget.address == null ? 'Add Address' : 'Save Changes'),
                 ),
               ],
             ),
