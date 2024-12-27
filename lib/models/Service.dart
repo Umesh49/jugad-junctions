@@ -12,6 +12,7 @@ class Service {
   final DateTime? createdAt;
   final List<String> features;
   final List<ServiceProvider> providers;
+  final double rating;
 
   Service({
     this.serviceId,
@@ -25,6 +26,7 @@ class Service {
     this.createdAt,
     required this.features,
     this.providers = const [],
+    this.rating = 0.0,
   });
 
   factory Service.fromJson(Map<String, dynamic> json) {
@@ -45,11 +47,12 @@ class Service {
       features: json['features'] is List
           ? List<String>.from(json['features'] as List)
           : (json['features'] != null ? [json['features'] as String] : []),
-      providers: (json['providers'] as List<dynamic>?)
-              ?.map((providerJson) => ServiceProvider.fromJson(
-                  providerJson as Map<String, dynamic>))
-              .toList() ??
-          [],
+      providers: (json['providers'] as List<dynamic>? ?? [])
+          .map((providerJson) => ServiceProvider.fromJson(providerJson))
+          .toList(),
+      rating: json['rating'] is int
+          ? (json['rating'] as int).toDouble()
+          : json['rating'] as double,
     );
   }
 
@@ -66,6 +69,7 @@ class Service {
       'createdAt': createdAt?.toIso8601String(),
       'features': features,
       'providers': providers.map((provider) => provider.toJson()).toList(),
+      'rating': rating,
     };
   }
 }

@@ -220,6 +220,10 @@ class AppTheme {
 
   static const Color shimmerBaseColor = Color(0xFFE0E0E0);
   static const Color shimmerHighlightColor = Color(0xFFF5F5F5);
+// In lib/theme/theme.dart
+  static double smallRadius = 8.0; // Initialize the field with a default value
+
+  static Color textColorDark = Colors.black; // Define textColorDark
 
   static List<BoxShadow> get softShadow => [
         BoxShadow(
