@@ -22,6 +22,7 @@ dependencies:
   flutter_secure_storage:
   http_parser:
   url_launcher:
+  cached_network_image:
 
 dev_dependencies:
   flutter_native_splash:

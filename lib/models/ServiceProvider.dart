@@ -1,9 +1,12 @@
+import 'RatingReview.dart';
+import 'Schedule.dart'; // Import the Schedule class
+
 class ServiceProvider {
   final int? providerId;
   final String name;
   final String? phone;
   final String? email;
-  final String speciality; // Updated from List<String> to String
+  final String speciality;
   final String? profileImage;
   final double? rating;
   final double? price;
@@ -13,13 +16,17 @@ class ServiceProvider {
   final DateTime? createdAt;
   late final double? averageRating;
   late final int? reviewCount;
+  late final List<RatingReview> recentReviews; // Added field for recent reviews
+  late final List<String>
+      recentWorks; // Added field for past works (photo URLs)
+  late final List<Schedule> schedules; // A list of schedules for this provider
 
   ServiceProvider({
     this.providerId,
     required this.name,
     this.phone,
     this.email,
-    required this.speciality, // Updated from specialities to speciality
+    required this.speciality,
     this.profileImage,
     this.rating,
     this.price,
@@ -29,6 +36,9 @@ class ServiceProvider {
     this.createdAt,
     this.averageRating,
     this.reviewCount,
+    this.recentReviews = const [], // Default empty list for reviews
+    this.recentWorks = const [], // Default empty list for works
+    this.schedules = const [], // Default empty list for schedules
   });
 
   factory ServiceProvider.fromJson(Map<String, dynamic> json) {
@@ -38,8 +48,7 @@ class ServiceProvider {
         name: json['name'] ?? '',
         phone: json['phone'],
         email: json['email'],
-        speciality: json['speciality'] ??
-            'No specialities listed', // Static text for speciality
+        speciality: json['speciality'] ?? 'No specialities listed',
         profileImage: json['profileImage'],
         rating: _parseDouble(json['rating']),
         price: _parseDouble(json['price']),
@@ -51,6 +60,15 @@ class ServiceProvider {
             : null,
         averageRating: _parseDouble(json['averageRating']),
         reviewCount: json['reviewCount'],
+        recentReviews: (json['recentReviews'] as List? ?? [])
+            .map((review) => RatingReview.fromJson(review))
+            .toList(),
+        recentWorks: (json['recentWorks'] as List? ?? [])
+            .map((work) => work.toString())
+            .toList(),
+        schedules: (json['schedules'] as List? ?? [])
+            .map((schedule) => Schedule.fromJson(schedule))
+            .toList(),
       );
     } catch (e) {
       print('Error parsing ServiceProvider: $e');
@@ -58,7 +76,6 @@ class ServiceProvider {
     }
   }
 
-  // Helper method to safely parse doubles
   static double? _parseDouble(dynamic value) {
     if (value == null) return null;
     if (value is double) return value;
@@ -73,8 +90,7 @@ class ServiceProvider {
       'name': name,
       'phone': phone,
       'email': email,
-      'speciality':
-          speciality, // Updated to reflect single string for speciality
+      'speciality': speciality,
       'profileImage': profileImage,
       'rating': rating,
       'price': price,
@@ -84,17 +100,34 @@ class ServiceProvider {
       'createdAt': createdAt?.toIso8601String(),
       'averageRating': averageRating,
       'reviewCount': reviewCount,
+      'recentReviews': recentReviews.map((review) => review.toJson()).toList(),
+      'recentWorks': recentWorks,
+      'schedules': schedules.map((schedule) => schedule.toJson()).toList(),
     };
   }
 
-  // Helper method to get display name or default
   String get displayName => name.isNotEmpty ? name : 'Unknown Provider';
-
-  // Helper method to get formatted rating
   String get formattedRating =>
       averageRating != null ? averageRating!.toStringAsFixed(1) : 'N/A';
-
-  // Helper method to get reviews text
   String get reviewsText =>
       '${reviewCount ?? 0} ${reviewCount == 1 ? 'Review' : 'Reviews'}';
+
+  // Get availability for a given day (from 9 AM to 9 PM)
+  String getAvailability(DateTime date) {
+    final schedule = schedules.firstWhere(
+      (schedule) => schedule.availableDate.isAtSameMomentAs(date),
+      orElse: () => Schedule.initialize(providerId!, date),
+    );
+
+    if (schedule.slots.every((slot) => slot)) {
+      return 'Not Available'; // All slots are booked
+    } else {
+      final availableSlots = schedule.getAvailableSlots();
+      if (availableSlots.isEmpty) {
+        return 'No available slots'; // No available slots left
+      } else {
+        return 'Available slots: ${availableSlots.map((index) => '${9 + index} AM').join(', ')}';
+      }
+    }
+  }
 }

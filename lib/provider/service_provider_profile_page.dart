@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:cached_network_image/cached_network_image.dart'; // For image caching
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:jugad_junction/theme/theme.dart';
@@ -22,23 +23,150 @@ class ServiceProviderProfilePage extends StatefulWidget {
 class _ServiceProviderProfilePageState
     extends State<ServiceProviderProfilePage> {
   late Future<Map<String, dynamic>> _providerFuture;
+  late Future<List<dynamic>> _availabilityFuture;
 
   @override
   void initState() {
     super.initState();
     _providerFuture = _fetchProviderDetails(widget.providerId);
+    _availabilityFuture = _fetchAvailabilityForToday(widget.providerId);
   }
 
   Future<Map<String, dynamic>> _fetchProviderDetails(int providerId) async {
-    final response = await http.get(
-      Uri.parse('${Config.apiUrl}/service_providers/${providerId}'),
-    );
+    try {
+      final response = await http
+          .get(Uri.parse('${Config.apiUrl}/service_providers/$providerId'));
 
-    if (response.statusCode == 200) {
-      return json.decode(response.body);
-    } else {
+      if (response.statusCode == 200) {
+        return json.decode(response.body);
+      } else {
+        print('Failed to load provider details: ${response.statusCode}');
+        throw Exception('Failed to fetch provider details');
+      }
+    } catch (e) {
+      print('Error fetching provider details: $e');
       throw Exception('Failed to fetch provider details');
     }
+  }
+
+  Future<List<dynamic>> _fetchAvailabilityForToday(int providerId) async {
+    final today = DateTime.now();
+    final formattedDate =
+        '${today.year}-${today.month.toString().padLeft(2, '0')}-${today.day.toString().padLeft(2, '0')}';
+
+    final response = await http.get(Uri.parse(
+        '${Config.apiUrl}/schedules?providerId=$providerId&date=$formattedDate'));
+
+    if (response.statusCode == 200) {
+      final List<dynamic> data = json.decode(response.body);
+      print("Availability Data: $data"); // Log the response for debugging
+      return data;
+    } else {
+      throw Exception('Failed to fetch availability');
+    }
+  }
+
+  Widget _buildAvailability(List<dynamic> availabilityData) {
+    final availableSlotsForToday = _getAvailableSlotsForToday(availabilityData);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppTheme.smallSpacing),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Availability Today',
+            style: AppTheme.textTheme.titleLarge?.copyWith(color: Colors.white),
+          ),
+          const SizedBox(height: AppTheme.smallSpacing),
+          availableSlotsForToday.isEmpty
+              ? Text(
+                  'No availability data.',
+                  style: AppTheme.textTheme.bodyMedium
+                      ?.copyWith(color: Colors.white70),
+                )
+              : Column(
+                  children: availableSlotsForToday.map((slot) {
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(
+                          vertical: AppTheme.smallSpacing),
+                      child: PremiumCard(
+                        useGlassmorphism: true,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              '${slot['startTime']} - ${slot['endTime']}',
+                              style: AppTheme.textTheme.bodyMedium
+                                  ?.copyWith(color: Colors.white),
+                            ),
+                            Text(
+                              slot['isAvailable'] ? 'Available' : 'Booked',
+                              style: AppTheme.textTheme.bodyMedium?.copyWith(
+                                  color: slot['isAvailable']
+                                      ? Colors.green
+                                      : Colors.red),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+        ],
+      ),
+    );
+  }
+
+  List<Map<String, dynamic>> _getAvailableSlotsForToday(List schedules) {
+    final today = DateTime.now();
+    final availableSlotsForToday = <Map<String, dynamic>>[];
+
+    for (var schedule in schedules) {
+      final scheduleDate = DateTime.parse(schedule['availableDate']);
+      if (scheduleDate.year == today.year &&
+          scheduleDate.month == today.month &&
+          scheduleDate.day == today.day) {
+        // Ensure slots are converted to List<bool> if necessary
+        final slots =
+            List<bool>.from(schedule['slots']); // Convert to List<bool>
+        availableSlotsForToday.addAll(_mapSlotsToTimeRange(slots));
+      }
+    }
+
+    return availableSlotsForToday;
+  }
+
+  List<Map<String, dynamic>> _mapSlotsToTimeRange(List<bool> slots) {
+    final timeRange = [
+      '9:00 AM',
+      '10:00 AM',
+      '11:00 AM',
+      '12:00 PM',
+      '1:00 PM',
+      '2:00 PM',
+      '3:00 PM',
+      '4:00 PM',
+      '5:00 PM',
+      '6:00 PM',
+      '7:00 PM',
+      '8:00 PM'
+    ];
+
+    final availableSlots = <Map<String, dynamic>>[];
+
+    // Loop through the slots, mapping each to a time range
+    for (int i = 0; i < slots.length; i++) {
+      if (i < timeRange.length - 1) {
+        availableSlots.add({
+          'startTime': timeRange[i],
+          'endTime': timeRange[i + 1],
+          'isAvailable':
+              !slots[i], // Available if the slot is false (not booked)
+        });
+      }
+    }
+    return availableSlots;
   }
 
   @override
@@ -67,42 +195,60 @@ class _ServiceProviderProfilePageState
               }
 
               final provider = snapshot.data!;
-              return CustomScrollView(
-                slivers: [
-                  SliverAppBar(
-                    backgroundColor: Colors.transparent,
-                    title: Text(
-                      provider['name'],
-                      style: AppTheme.textTheme.titleLarge
-                          ?.copyWith(color: Colors.white),
-                    ),
-                    floating: true,
-                    pinned: true,
-                    expandedHeight: 290,
-                    leading: IconButton(
-                      icon: const Icon(Icons.arrow_back, color: Colors.white),
-                      onPressed: () => Navigator.pop(context),
-                    ),
-                    flexibleSpace: FlexibleSpaceBar(
-                      background: _buildProviderHeader(provider),
-                    ),
-                  ),
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: AppTheme.mediumSpacing),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _buildAboutSection(provider),
-                          _buildProviderInfo(provider),
-                          _buildReviews(provider),
-                          _buildPastWorks(provider),
-                        ],
+
+              return FutureBuilder<List<dynamic>>(
+                future: _availabilityFuture,
+                builder: (context, availabilitySnapshot) {
+                  if (availabilitySnapshot.connectionState ==
+                      ConnectionState.waiting) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+                  if (availabilitySnapshot.hasError) {
+                    return _buildErrorState(availabilitySnapshot.error);
+                  }
+
+                  final availabilityData = availabilitySnapshot.data ?? [];
+
+                  return CustomScrollView(
+                    slivers: [
+                      SliverAppBar(
+                        backgroundColor: Colors.transparent,
+                        title: Text(
+                          provider['name'],
+                          style: AppTheme.textTheme.titleLarge
+                              ?.copyWith(color: Colors.white),
+                        ),
+                        floating: true,
+                        pinned: true,
+                        expandedHeight: 290,
+                        leading: IconButton(
+                          icon:
+                              const Icon(Icons.arrow_back, color: Colors.white),
+                          onPressed: () => Navigator.pop(context),
+                        ),
+                        flexibleSpace: FlexibleSpaceBar(
+                          background: _buildProviderHeader(provider),
+                        ),
                       ),
-                    ),
-                  ),
-                ],
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: AppTheme.mediumSpacing),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _buildAboutSection(provider),
+                              _buildProviderInfo(provider),
+                              _buildReviews(provider),
+                              _buildAvailability(availabilityData),
+                              _buildPastWorks(provider),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                },
               );
             },
           ),
@@ -150,7 +296,7 @@ class _ServiceProviderProfilePageState
       radius: 60,
       backgroundColor: Colors.white,
       backgroundImage: imageUrl != null && imageUrl.isNotEmpty
-          ? NetworkImage(imageUrl)
+          ? NetworkImage('${Config.apiUrl}/$imageUrl')
           : null,
       child: imageUrl == null || imageUrl.isEmpty
           ? Text(name[0],
@@ -184,17 +330,20 @@ class _ServiceProviderProfilePageState
   }
 
   Widget _buildProviderInfo(Map<String, dynamic> provider) {
+    // Debugging: print the provider data to check the structure and values
+    print('Provider Data: $provider');
+
     return PremiumCard(
       useGlassmorphism: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _buildPoint('Experience', '${provider['experience']} years'),
-          _buildPoint('Specialities',
-              provider['specialities']?.join(', ') ?? 'No specialities listed'),
-          _buildPoint('Address', provider['address'] ?? 'N/A'),
-          _buildPoint('Availability', provider['availability'] ?? 'N/A'),
-          _buildPoint('Contact', provider['contact'] ?? 'N/A'),
+          _buildPoint(
+              'Speciality',
+              provider['speciality'] ??
+                  'Speciality not available'), // Fallback for null speciality
+          _buildPoint('Price', '₹${provider['price']}'), // Show price in ₹
         ],
       ),
     );
@@ -282,44 +431,59 @@ class _ServiceProviderProfilePageState
   }
 
   Widget _buildPastWorks(Map<String, dynamic> provider) {
-    final works = provider['recentWorks'] as List? ?? [];
+    List<dynamic> pastWorks = provider['recentWorks'] ?? [];
+
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppTheme.smallSpacing),
+      padding: const EdgeInsets.symmetric(vertical: 16.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             'Past Works',
-            style: AppTheme.textTheme.titleLarge?.copyWith(color: Colors.white),
+            style: TextStyle(
+              fontSize: 24,
+              fontWeight: FontWeight.bold,
+              color: Colors.white,
+            ),
           ),
-          const SizedBox(height: AppTheme.smallSpacing),
-          works.isEmpty
+          SizedBox(height: 12),
+          pastWorks.isEmpty
               ? Text(
                   'No past works available.',
-                  style: AppTheme.textTheme.bodyMedium
-                      ?.copyWith(color: Colors.white),
+                  style: TextStyle(color: Colors.white, fontSize: 16),
                 )
-              : GridView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 3,
-                    crossAxisSpacing: AppTheme.smallSpacing,
-                    mainAxisSpacing: AppTheme.smallSpacing,
-                  ),
-                  itemCount: works.length,
-                  itemBuilder: (context, index) {
-                    return Container(
-                      decoration: BoxDecoration(
-                        borderRadius:
-                            BorderRadius.circular(AppTheme.smallBorderRadius),
-                        image: DecorationImage(
-                          image: NetworkImage(works[index]),
-                          fit: BoxFit.cover,
+              : SizedBox(
+                  height: 200, // Adjust height based on your UI requirements
+                  child: ListView.builder(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: pastWorks.length,
+                    itemBuilder: (context, index) {
+                      final work = pastWorks[index];
+                      final photoUrl = work['photoUrl'];
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 12.0),
+                        child: CachedNetworkImage(
+                          imageUrl: photoUrl,
+                          imageBuilder: (context, imageProvider) => Container(
+                            width: 150,
+                            height: 150,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(8),
+                              image: DecorationImage(
+                                image: imageProvider,
+                                fit: BoxFit.cover,
+                              ),
+                            ),
+                          ),
+                          placeholder: (context, url) => Center(
+                            child: CircularProgressIndicator(),
+                          ),
+                          errorWidget: (context, url, error) =>
+                              Icon(Icons.error),
                         ),
-                      ),
-                    );
-                  },
+                      );
+                    },
+                  ),
                 ),
         ],
       ),
