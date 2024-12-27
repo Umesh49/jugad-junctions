@@ -1,7 +1,7 @@
 import 'package:intl/intl.dart';
 
 class Booking {
-  final int bookingId;
+  final int? bookingId;
   final int userId;
   final int serviceId;
   final int providerId;
@@ -10,18 +10,19 @@ class Booking {
   final double totalPrice;
   final String serviceName;
   final String providerName;
-  final String paymentMethod;
-  final String paymentStatus;
+  final String? paymentMethod;
+  final String? paymentStatus;
   final String? serviceDescription;
   final int? serviceDuration;
   final double? servicePrice;
   final DateTime? createdAt;
+  final String? transactionId;
 
   late final String formattedDate;
   late final String formattedTime;
 
   Booking({
-    required this.bookingId,
+    this.bookingId,
     required this.userId,
     required this.serviceId,
     required this.providerId,
@@ -30,50 +31,59 @@ class Booking {
     required this.totalPrice,
     required this.serviceName,
     required this.providerName,
-    required this.paymentMethod,
-    required this.paymentStatus,
+    this.paymentMethod,
+    this.paymentStatus,
     this.serviceDescription,
     this.serviceDuration,
     this.servicePrice,
     this.createdAt,
+    this.transactionId,
   }) {
     formattedDate = DateFormat('yyyy-MM-dd').format(bookingDate);
     formattedTime = DateFormat('hh:mm a').format(bookingDate);
   }
 
   factory Booking.fromJson(Map<String, dynamic> json) {
+    print('Parsing Booking JSON: $json');
     try {
       final bookingData = json['bookingDetails'] ?? json;
       final serviceData = json['service'] ?? json;
 
       return Booking(
-        bookingId: bookingData['bookingId'] ?? 0,
-        userId: bookingData['userId'] ?? 0,
-        serviceId: serviceData['serviceId'] ?? bookingData['serviceId'] ?? 0,
-        providerId: bookingData['providerId'] ?? 0,
+        bookingId: bookingData['bookingId'] != null
+            ? int.tryParse(bookingData['bookingId'].toString())
+            : null,
+        userId: int.tryParse(bookingData['userId'].toString()) ?? 0,
+        serviceId: int.tryParse(serviceData['serviceId']?.toString() ??
+                bookingData['serviceId']?.toString() ??
+                '0') ??
+            0,
+        providerId:
+            int.tryParse(bookingData['providerId']?.toString() ?? '0') ?? 0,
         bookingDate: _parseDate(bookingData['bookingDate']),
         status: bookingData['status'] ?? '',
-        totalPrice: (bookingData['totalPrice'] is int)
-            ? (bookingData['totalPrice'] as int).toDouble()
-            : (bookingData['totalPrice'] ?? 0.0).toDouble(),
+        totalPrice: (bookingData['totalPrice'] ?? 0.0).toDouble(),
         serviceName: serviceData['name'] ?? bookingData['serviceName'] ?? '',
         providerName: json['providerName'] ?? '',
-        paymentMethod: json['paymentMethod'] ?? '',
-        paymentStatus: json['paymentStatus'] ?? '',
+        paymentMethod: json['paymentMethod'],
+        paymentStatus: json['paymentStatus'],
         serviceDescription: serviceData['description'],
-        serviceDuration: serviceData['duration'],
-        servicePrice: serviceData['price']?.toDouble(),
+        serviceDuration:
+            int.tryParse(serviceData['duration']?.toString() ?? ''),
+        servicePrice: (serviceData['price'] ?? 0.0).toDouble(),
         createdAt: bookingData['createdAt'] != null
             ? _parseDate(bookingData['createdAt'])
             : null,
+        transactionId: json['transactionId'],
       );
-    } catch (e) {
-      print('Error parsing Booking: $e');
+    } catch (e, stackTrace) {
+      print('Error parsing Booking: $e\n$stackTrace');
       rethrow;
     }
   }
 
-  static DateTime _parseDate(String dateStr) {
+  static DateTime _parseDate(String? dateStr) {
+    if (dateStr == null) throw FormatException('Date string is null');
     final List<DateFormat> formatters = [
       DateFormat("yyyy-MM-dd'T'HH:mm:ss"),
       DateFormat("yyyy-MM-dd HH:mm:ss"),
@@ -90,22 +100,4 @@ class Booking {
     }
     throw FormatException('Invalid date format: $dateStr');
   }
-
-  Map<String, dynamic> toJson() => {
-        'bookingId': bookingId,
-        'userId': userId,
-        'serviceId': serviceId,
-        'providerId': providerId,
-        'bookingDate': bookingDate.toIso8601String(),
-        'status': status,
-        'totalPrice': totalPrice,
-        'serviceName': serviceName,
-        'providerName': providerName,
-        'paymentMethod': paymentMethod,
-        'paymentStatus': paymentStatus,
-        'serviceDescription': serviceDescription,
-        'serviceDuration': serviceDuration,
-        'servicePrice': servicePrice,
-        'createdAt': createdAt?.toIso8601String(),
-      };
 }
