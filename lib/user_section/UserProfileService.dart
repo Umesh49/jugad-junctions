@@ -1,4 +1,3 @@
-// UserProfileService.dart
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -30,15 +29,12 @@ class UserProfileService {
     }
   }
 
-  Future<void> updateUser(int userId, User user, String password) async {
+  Future<void> updateUser(int userId, User user) async {
     try {
       final response = await _client.put(
         Uri.parse('$baseUrl/users/$userId'),
         headers: {'Content-Type': 'application/json'},
-        body: json.encode({
-          ...user.toJson(),
-          'password': password,
-        }),
+        body: json.encode(user.toJson()),
       );
 
       if (response.statusCode != 200) {
@@ -73,20 +69,6 @@ class UserProfileService {
       } else {
         throw Exception('Failed to upload image: ${response.statusCode}');
       }
-    } catch (e) {
-      throw Exception('Network error: $e');
-    }
-  }
-
-  Future<bool> verifyPassword(int userId, String password) async {
-    try {
-      final response = await _client.post(
-        Uri.parse('$baseUrl/users/$userId/verify-password'),
-        headers: {'Content-Type': 'application/json'},
-        body: json.encode({'password': password}),
-      );
-
-      return response.statusCode == 200;
     } catch (e) {
       throw Exception('Network error: $e');
     }
