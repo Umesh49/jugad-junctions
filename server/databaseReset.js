@@ -68,19 +68,22 @@ const createTables = [
      );`,
 
     `CREATE TABLE serviceProviders (
-      providerId INTEGER PRIMARY KEY AUTOINCREMENT,
-      name TEXT NOT NULL,
-      phone TEXT,
-      email TEXT,
-      speciality TEXT NOT NULL,
-      profileImage TEXT,
-      rating REAL,
-      price REAL,
-      experience INTEGER,
-      reviews INTEGER,
-      serviceId INTEGER REFERENCES services(serviceId),
-      createdAt DATETIME DEFAULT CURRENT_TIMESTAMP
-    );`,
+       providerId INTEGER PRIMARY KEY AUTOINCREMENT,
+       name TEXT NOT NULL,
+       phone TEXT,
+       email TEXT,
+       speciality TEXT NOT NULL,
+       profileImage TEXT,
+       rating REAL,
+       price REAL,
+       experience INTEGER,
+       reviews INTEGER,
+       serviceId INTEGER REFERENCES services(serviceId),
+       createdAt DATETIME DEFAULT CURRENT_TIMESTAMP,
+       averageRating REAL,
+       reviewCount INTEGER
+     );
+`,
 
     `CREATE TABLE schedules (
          scheduleId INTEGER PRIMARY KEY AUTOINCREMENT,

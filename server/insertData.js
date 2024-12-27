@@ -42,12 +42,12 @@ const db = new sqlite3.Database('./database.db', (err) => {
         `,
 
     // Service Providers
-    `INSERT INTO serviceProviders (name, phone, email, speciality, profileImage, rating, price, experience, reviews, serviceId) VALUES
-         ('Jake Taylor', '555-1111', 'jake.taylor@example.com', 'Plumber', 'uploads/profiles/face1.png', 4.5, 100.00, 5, 50, 1),
-         ('Emma Williams', '555-2222', 'emma.williams@example.com', 'Hair Stylist', 'uploads/profiles/face2.png', 4.7, 60.00, 4, 120, 2),
-         ('Chris Evans', '555-3333', 'chris.evans@example.com', 'Mechanic', 'uploads/profiles/face3.png', 4.8, 150.00, 7, 75, 3),
-         ('Olivia Green', '555-4444', 'olivia.green@example.com', 'Physiotherapist', 'uploads/profiles/face4.png', 4.6, 80.00, 6, 60, 4),
-         ('Daniel Harris', '555-5555', 'daniel.harris@example.com', 'Math Tutor', 'uploads/profiles/face5.png', 4.9, 40.00, 3, 90, 5);`,
+    `INSERT INTO serviceProviders (name, phone, email, speciality, profileImage, rating, price, experience, reviews, serviceId, averageRating, reviewCount) VALUES
+          ('Jake Taylor', '555-1111', 'jake.taylor@example.com', 'Plumber', 'uploads/profiles/face1.png', 4.5, 100.00, 5, 50, 1, 4.6, 45),
+          ('Emma Williams', '555-2222', 'emma.williams@example.com', 'Hair Stylist', 'uploads/profiles/face2.png', 4.7, 60.00, 4, 120, 2, 4.8, 110),
+          ('Chris Evans', '555-3333', 'chris.evans@example.com', 'Mechanic', 'uploads/profiles/face3.png', 4.8, 150.00, 7, 75, 3, 4.9, 70),
+          ('Olivia Green', '555-4444', 'olivia.green@example.com', 'Physiotherapist', 'uploads/profiles/face4.png', 4.6, 80.00, 6, 60, 4, 4.7, 55),
+          ('Daniel Harris', '555-5555', 'daniel.harris@example.com', 'Math Tutor', 'uploads/profiles/face5.png', 4.9, 40.00, 3, 90, 5, 5.0, 85);`,
 
     `INSERT INTO schedules (providerId, availableDate, slots) VALUES
          (1, '2024-12-27', '["false", "false", "false", "false", "false", "false", "false", "false", "false", "false", "false", "false"]'),
