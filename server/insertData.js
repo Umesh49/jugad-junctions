@@ -43,27 +43,29 @@ const db = new sqlite3.Database('./database.db', (err) => {
 
     // Service Providers
     `INSERT INTO serviceProviders (name, phone, email, speciality, profileImage, rating, price, experience, reviews, serviceId, averageRating, reviewCount) VALUES
-          ('Jake Taylor', '555-1111', 'jake.taylor@example.com', 'Plumber', 'uploads/profiles/face1.png', 4.5, 100.00, 5, 50, 1, null, null),
-          ('Emma Williams', '555-2222', 'emma.williams@example.com', 'Hair Stylist', 'uploads/profiles/face2.png', 4.7, 60.00, 4, 120, 2, null, null),
-          ('Chris Evans', '555-3333', 'chris.evans@example.com', 'Mechanic', 'uploads/profiles/face3.png', 4.8, 150.00, 7, 75, 3, null, null),
-          ('Olivia Green', '555-4444', 'olivia.green@example.com', 'Physiotherapist', 'uploads/profiles/face4.png', 4.6, 80.00, 6, 60, 4, null, null),
-          ('Daniel Harris', '555-5555', 'daniel.harris@example.com', 'Math Tutor', 'uploads/profiles/face5.png', 4.9, 40.00, 3, 90, 5, null, null);`,
+          ('Jake Taylor', '555-1111', 'jake.taylor@example.com', 'Plumber', 'uploads/profiles/face1.png', 4.5, 100.00, 5, 50, 1, 4.5, 10),
+          ('Emma Williams', '555-2222', 'emma.williams@example.com', 'Hair Stylist', 'uploads/profiles/face2.png', 4.7, 60.00, 4, 120, 2, 4.7, 15),
+          ('Chris Evans', '555-3333', 'chris.evans@example.com', 'Mechanic', 'uploads/profiles/face3.png', 4.8, 150.00, 7, 75, 3, 4.8, 20),
+          ('Olivia Green', '555-4444', 'olivia.green@example.com', 'Physiotherapist', 'uploads/profiles/face4.png', 4.6, 80.00, 6, 60, 4, 4.6, 12),
+          ('Daniel Harris', '555-5555', 'daniel.harris@example.com', 'Math Tutor', 'uploads/profiles/face5.png', 4.9, 40.00, 3, 90, 5, 4.9, 18);`,
 
+    // Schedules
     `INSERT INTO schedules (providerId, availableDate, slots) VALUES
-         (1, '2024-12-27', '["false", "false", "false", "false", "false", "false", "false", "false", "false", "false", "false", "false"]'),
-         (2, '2024-12-28', '["false", "false", "false", "false", "false", "false", "false", "false", "false", "false", "false", "false"]'),
-         (3, '2024-12-29', '["true", "true", "true", "false", "false", "false", "false", "false", "false", "false", "false", "false"]'),
-         (4, '2024-12-30', '["false", "false", "false", "false", "false", "false", "false", "false", "false", "false", "false", "false"]'),
-         (5, '2024-12-31', '["true", "true", "true", "true", "false", "false", "false", "false", "false", "false", "false", "false"]');
+         (1, '2024-12-27', '["true", "true", "true", "false", "false", "false", "false", "false", "false", "false", "false", "false"]'),
+         (2, '2024-12-28', '["false", "false", "false", "true", "true", "true", "false", "false", "false", "false", "false", "false"]'),
+         (3, '2024-12-29', '["true", "true", "false", "false", "false", "false", "false", "false", "false", "false", "false", "false"]'),
+         (4, '2024-12-30', '["false", "false", "true", "true", "false", "false", "false", "false", "false", "false", "false", "false"]'),
+         (5, '2024-12-31', '["true", "true", "true", "true", "true", "false", "false", "false", "false", "false", "false", "false"]');
     `,
 
     // Bookings
-    `INSERT INTO bookings (userId, serviceId, providerId, bookingDate, status, totalPrice) VALUES
-        (1, 1, 1, '2024-12-27 09:30:00', 'pending', 100.00),
-        (2, 2, 2, '2024-12-28 10:30:00', 'confirmed', 50.00),
-        (3, 3, 3, '2024-12-29 15:00:00', 'completed', 200.00),
-        (4, 4, 4, '2024-12-30 11:30:00', 'cancelled', 75.00),
-        (5, 5, 5, '2024-12-31 08:30:00', 'confirmed', 30.00);`,
+    `INSERT INTO bookings (userId, serviceId, providerId, bookingDate, status, totalPrice, time, addressId, scheduleId) VALUES
+         (1, 1, 1, '2024-12-27 09:30:00', 'pending', 100.00, '09:30:00', 1, 1),
+         (2, 2, 2, '2024-12-28 10:30:00', 'confirmed', 50.00, '10:30:00', 2, 2),
+         (3, 3, 3, '2024-12-29 15:00:00', 'completed', 200.00, '15:00:00', 3, 3),
+         (4, 4, 4, '2024-12-30 11:30:00', 'cancelled', 75.00, '11:30:00', 4, 4),
+         (5, 5, 5, '2024-12-31 08:30:00', 'confirmed', 30.00, '08:30:00', 5, 5);
+         `,
 
     // Payments
     `INSERT INTO payments (bookingId, userId, paymentDate, amount, status, paymentMethod, serviceId, providerId) VALUES
