@@ -40,18 +40,6 @@ class _ServiceProviderSelectionPageState
     fetchServiceProviders();
   }
 
-  Future<Map<String, dynamic>> _fetchProviderDetails(int providerId) async {
-    final response = await http.get(
-      Uri.parse('${Config.apiUrl}/service_providers/$providerId'),
-    );
-
-    if (response.statusCode == 200) {
-      return json.decode(response.body);
-    } else {
-      throw Exception('Failed to fetch provider details');
-    }
-  }
-
   Future<void> fetchServiceProviders() async {
     setState(() {
       isLoading = true;
@@ -59,46 +47,35 @@ class _ServiceProviderSelectionPageState
     });
 
     try {
-      // Fetch the service providers data
+      // Fetch service providers data
       final response = await http.get(Uri.parse(
           '${Config.apiUrl}/service_providers?serviceId=${widget.serviceId}'));
 
       if (response.statusCode == 200) {
         final data = json.decode(response.body) as List;
+
+        // Log the data to ensure the response structure is correct
+        print('Response data: $data');
+
         setState(() {
-          providers =
-              data.map((json) => ServiceProvider.fromJson(json)).toList();
+          providers = data.map((json) {
+            // Ensure that your API response contains the necessary fields
+            return ServiceProvider.fromJson(json);
+          }).toList();
         });
-
-        // Fetch ratings/reviews
-        final ratingsResponse = await http.get(Uri.parse(
-            '${Config.apiUrl}/provider_ratings?serviceId=${widget.serviceId}'));
-
-        if (ratingsResponse.statusCode == 200) {
-          final ratingsData = json.decode(ratingsResponse.body) as List;
-
-          // Map ratings/reviews to providers
-          for (var i = 0; i < providers.length; i++) {
-            final ratingData = ratingsData.firstWhere(
-              (rating) => rating['providerId'] == providers[i].providerId,
-              orElse: () => {},
-            );
-
-            if (ratingData.isNotEmpty) {
-              setState(() {
-                providers[i].averageRating =
-                    ratingData['averageRating']?.toDouble();
-                providers[i].reviewCount = ratingData['totalReviews'];
-              });
-            }
-          }
-        }
       } else {
+        // Log response error message
+        print(
+            'Failed to load providers, status: ${response.statusCode}, body: ${response.body}');
+
         setState(() {
           errorMessage = 'Failed to load providers. Please try again later.';
         });
       }
     } catch (e) {
+      // Log the actual error
+      print('Error fetching providers: $e');
+
       setState(() {
         errorMessage = 'An error occurred: $e';
       });
@@ -186,12 +163,7 @@ class _ServiceProviderSelectionPageState
   Widget _buildProviderTile(ServiceProvider provider, bool isSelected) =>
       ListTile(
         leading: CircleAvatar(
-          backgroundColor: AppTheme.primaryColor.withValues(
-            red: AppTheme.primaryColor.a,
-            green: AppTheme.primaryColor.g,
-            blue: AppTheme.primaryColor.b,
-            alpha: (AppTheme.primaryColor.a * 0.1),
-          ),
+          backgroundColor: AppTheme.primaryColor.withOpacity(0.1),
           child: Text(
             provider.name[0],
             style: const TextStyle(color: AppTheme.primaryColor),
@@ -224,16 +196,11 @@ class _ServiceProviderSelectionPageState
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(4),
             color: isSelected
-                ? AppTheme.primaryColor.withValues(
-                    red: AppTheme.primaryColor.r,
-                    green: AppTheme.primaryColor.g,
-                    blue: AppTheme.primaryColor.b,
-                    alpha: (AppTheme.primaryColor.a * 0.2),
-                  )
+                ? AppTheme.primaryColor.withOpacity(0.2)
                 : Colors.transparent,
           ),
           child: Text(
-            '\$${provider.price ?? 0}/hr',
+            '₹${provider.price ?? 0}/hr', // Changed to ₹ symbol
             style: AppTheme.textTheme.titleMedium
                 ?.copyWith(color: AppTheme.secondaryColor),
           ),
