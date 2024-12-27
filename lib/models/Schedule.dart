@@ -2,52 +2,69 @@ class Schedule {
   final int? scheduleId;
   final int providerId;
   final DateTime availableDate;
-  final String startTime;
-  final String endTime;
-  String status; // "available", "booked"
+  final List<bool>
+      slots; // 12 slots representing availability from 9 AM to 9 PM
   final DateTime? createdAt;
 
+  // Constructor to initialize Schedule
   Schedule({
     this.scheduleId,
     required this.providerId,
     required this.availableDate,
-    required this.startTime,
-    required this.endTime,
-    required this.status,
+    required this.slots,
     this.createdAt,
   });
 
-  // Check if the time is within the start-end slot time range
-  bool isWithinSlot(String time) {
-    DateTime startDateTime = DateTime.parse(
-        "${availableDate.toIso8601String().split("T")[0]} $startTime");
-    DateTime endDateTime = DateTime.parse(
-        "${availableDate.toIso8601String().split("T")[0]} $endTime");
-    DateTime currentTime = DateTime.parse(
-        "${availableDate.toIso8601String().split("T")[0]} $time");
-
-    return currentTime.isAtSameMomentAs(startDateTime) ||
-        (currentTime.isAfter(startDateTime) &&
-            currentTime.isBefore(endDateTime));
+  // Factory method to initialize the schedule with all slots unavailable
+  factory Schedule.initialize(int providerId, DateTime date) {
+    return Schedule(
+      providerId: providerId,
+      availableDate: date,
+      slots: List<bool>.filled(12, false), // All slots initially unavailable
+      createdAt: DateTime.now(),
+    );
   }
 
-  // Method to check if a slot is available at a specific time
-  bool isAvailableAtTime(String time) {
-    return status == "available" && isWithinSlot(time);
+  // Book a specific slot (by index)
+  void bookSlot(int slotIndex) {
+    if (slotIndex < 0 || slotIndex >= slots.length) {
+      throw Exception("Invalid slot index. Valid range: 0-11.");
+    }
+    if (slots[slotIndex]) {
+      throw Exception("Slot already booked.");
+    }
+    slots[slotIndex] = true;
   }
 
-  // Mark this schedule as booked
-  void bookSlot() {
-    status = "booked";
-  }
-
-  // Get all available schedules for a provider for a specific date
-  static List<Schedule> getAvailableSchedules(
-      List<Schedule> allSchedules, DateTime date) {
-    return allSchedules
-        .where((schedule) =>
-            schedule.availableDate.isAtSameMomentAs(date) &&
-            schedule.status == "available")
+  // Get all available slots (those that are false)
+  List<int> getAvailableSlots() {
+    return List.generate(slots.length, (index) => index)
+        .where((index) => !slots[index]) // Collect unbooked slots
         .toList();
+  }
+
+  factory Schedule.fromJson(Map<String, dynamic> json) {
+    return Schedule(
+      scheduleId: json['scheduleId'],
+      providerId: json['providerId'],
+      availableDate: DateTime.parse(json['availableDate']),
+      slots: (json['slots'] as List).map((slot) {
+        return slot.toString().toLowerCase() ==
+            'true'; // Convert "true"/"false" to boolean
+      }).toList(),
+      createdAt:
+          json['createdAt'] != null ? DateTime.parse(json['createdAt']) : null,
+    );
+  }
+
+  // Convert Schedule instance to JSON map
+  Map<String, dynamic> toJson() {
+    return {
+      'scheduleId': scheduleId,
+      'providerId': providerId,
+      'availableDate': availableDate.toIso8601String(),
+      'slots': slots,
+      'createdAt': createdAt?.toIso8601String(), // Handle null safely
+    };
   }
 }
