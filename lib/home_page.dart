@@ -51,50 +51,66 @@ class _HomePageState extends State<HomePage> {
       final pastServicesResponse = results[2];
 
       if (categoriesResponse.statusCode == 200) {
-        final categoriesData = json.decode(categoriesResponse.body) as List;
-        setState(() {
-          categories = categoriesData
-              .map((category) => Category.fromJson(category))
-              .toList();
-        });
+        final categoriesData = json.decode(categoriesResponse.body);
+        if (categoriesData is List) {
+          setState(() {
+            categories = categoriesData
+                .map((category) => Category.fromJson(category))
+                .toList();
+          });
+        } else if (categoriesData is Map) {
+          setState(() {
+            categories = (categoriesData['data'] as List)
+                .map((category) => Category.fromJson(category))
+                .toList();
+          });
+        } else {
+          throw Exception('Unexpected response format for categories');
+        }
       } else {
-        throw Exception(
-            'Categories data not found (status code: ${categoriesResponse.statusCode})');
+        throw Exception('Categories data not found');
       }
 
-      // Check for popular services
       if (popularServicesResponse.statusCode == 200) {
-        final popularServicesData =
-            json.decode(popularServicesResponse.body) as List;
-        setState(() {
-          popularServices = popularServicesData
-              .map((service) => Service.fromJson(service))
-              .toList();
-        });
-      } else if (popularServicesResponse.statusCode == 404) {
-        setState(() {
-          errorMessage = 'Popular services not found.';
-        });
+        final popularServicesData = json.decode(popularServicesResponse.body);
+        if (popularServicesData is List) {
+          setState(() {
+            popularServices = popularServicesData
+                .map((service) => Service.fromJson(service))
+                .toList();
+          });
+        } else if (popularServicesData is Map) {
+          setState(() {
+            popularServices = (popularServicesData['data'] as List)
+                .map((service) => Service.fromJson(service))
+                .toList();
+          });
+        } else {
+          throw Exception('Unexpected response format for popular services');
+        }
       } else {
-        throw Exception(
-            'Failed to load popular services (status code: ${popularServicesResponse.statusCode})');
+        throw Exception('Failed to load popular services');
       }
 
-      // Check for past services
       if (pastServicesResponse.statusCode == 200) {
-        final pastServicesData = json.decode(pastServicesResponse.body) as List;
-        setState(() {
-          pastServices = pastServicesData
-              .map((service) => Service.fromJson(service))
-              .toList();
-        });
-      } else if (pastServicesResponse.statusCode == 404) {
-        setState(() {
-          errorMessage = 'Past services not found.';
-        });
+        final pastServicesData = json.decode(pastServicesResponse.body);
+        if (pastServicesData is List) {
+          setState(() {
+            pastServices = pastServicesData
+                .map((service) => Service.fromJson(service))
+                .toList();
+          });
+        } else if (pastServicesData is Map) {
+          setState(() {
+            pastServices = (pastServicesData['data'] as List)
+                .map((service) => Service.fromJson(service))
+                .toList();
+          });
+        } else {
+          throw Exception('Unexpected response format for past services');
+        }
       } else {
-        throw Exception(
-            'Failed to load past services (status code: ${pastServicesResponse.statusCode})');
+        throw Exception('Failed to load past services');
       }
 
       setState(() {
@@ -105,7 +121,22 @@ class _HomePageState extends State<HomePage> {
         errorMessage = 'Error: ${e.toString()}';
         isLoading = false;
       });
-      print('Error fetching data: $e');
+    }
+  }
+
+  Future<double> fetchAverageRating(int serviceId) async {
+    final response =
+        await http.get(Uri.parse('${Config.apiUrl}/average-rating/$serviceId'));
+
+    if (response.statusCode == 200) {
+      final data = json.decode(response.body);
+      if (data is Map && data.containsKey('average_rating')) {
+        return data['average_rating']?.toDouble() ?? 0.0;
+      } else {
+        throw Exception('Invalid response format');
+      }
+    } else {
+      throw Exception('Failed to load average rating');
     }
   }
 
@@ -319,82 +350,103 @@ class _HomePageState extends State<HomePage> {
             physics: NeverScrollableScrollPhysics(),
             itemBuilder: (context, index) {
               final service = popularServices[index];
-              return GestureDetector(
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => ServiceDetailsPage(
-                      serviceId: service.serviceId!,
-                      userId: widget.userId,
-                    ),
-                  ),
-                ),
-                child: Container(
-                  decoration: AppTheme.glassmorphismDecoration,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.vertical(
-                            top: Radius.circular(AppTheme.mediumBorderRadius)),
-                        child: Image.network(
-                          service.imageUrl ?? 'https://via.placeholder.com/150',
-                          height: 120,
-                          width: double.infinity,
-                          fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) {
-                            return Container(
-                              height: 120,
-                              color: AppTheme.surfaceColor,
-                              child: Center(
-                                child: Text(
-                                  'No Image Available',
-                                  style: AppTheme.textTheme.bodySmall
-                                      ?.copyWith(color: Colors.white),
-                                ),
-                              ),
-                            );
-                          },
+
+              return FutureBuilder<double>(
+                future: fetchAverageRating(service.serviceId!),
+                builder: (context, snapshot) {
+                  double averageRating = 0.0;
+                  String ratingText = 'No ratings';
+                  if (snapshot.connectionState == ConnectionState.done) {
+                    if (snapshot.hasData) {
+                      averageRating = snapshot.data!;
+                      ratingText = '${averageRating.toStringAsFixed(1)} ★';
+                    } else if (snapshot.hasError) {
+                      ratingText = '0.0';
+                    }
+                  }
+
+                  return GestureDetector(
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => ServiceDetailsPage(
+                          serviceId: service.serviceId!,
+                          userId: widget.userId,
                         ),
                       ),
-                      Expanded(
-                        child: Padding(
-                          padding: EdgeInsets.all(AppTheme.mediumSpacing),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                service.name,
-                                style: AppTheme.textTheme.titleMedium
-                                    ?.copyWith(color: Colors.white),
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              Row(
+                    ),
+                    child: Container(
+                      decoration: AppTheme.glassmorphismDecoration,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          ClipRRect(
+                            borderRadius: BorderRadius.vertical(
+                                top: Radius.circular(
+                                    AppTheme.mediumBorderRadius)),
+                            child: Image.network(
+                              '${Config.apiUrl}/${service.imageUrl}',
+                              height: 160,
+                              width: double.infinity,
+                              fit: BoxFit.cover,
+                              errorBuilder: (context, error, stackTrace) {
+                                return Container(
+                                  height: 80,
+                                  color: AppTheme.surfaceColor,
+                                  child: Center(
+                                    child: Text(
+                                      'No Image Available',
+                                      style: AppTheme.textTheme.bodySmall
+                                          ?.copyWith(color: Colors.white),
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                          Expanded(
+                            child: Padding(
+                              padding: EdgeInsets.all(AppTheme.mediumSpacing),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 mainAxisAlignment:
                                     MainAxisAlignment.spaceBetween,
                                 children: [
                                   Text(
-                                    '\$${service.price.toStringAsFixed(2)}',
-                                    style: AppTheme.textTheme.titleSmall
+                                    service.name,
+                                    style: AppTheme.textTheme.titleMedium
                                         ?.copyWith(
-                                            color: AppTheme.secondaryColor),
+                                      color: AppTheme.primaryColor,
+                                    ),
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
                                   ),
-                                  Text(
-                                    '4.2 ★',
-                                    style: AppTheme.textTheme.bodySmall
-                                        ?.copyWith(color: Colors.amber),
+                                  Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Text(
+                                        '₹${service.price.toStringAsFixed(2)}',
+                                        style: AppTheme.textTheme.titleSmall
+                                            ?.copyWith(
+                                                color: AppTheme.secondaryColor),
+                                      ),
+                                      Text(
+                                        ratingText,
+                                        style: AppTheme.textTheme.bodySmall
+                                            ?.copyWith(color: Colors.amber),
+                                      ),
+                                    ],
                                   ),
                                 ],
                               ),
-                            ],
+                            ),
                           ),
-                        ),
+                        ],
                       ),
-                    ],
-                  ),
-                ),
+                    ),
+                  );
+                },
               );
             },
           ),
@@ -415,82 +467,59 @@ class _HomePageState extends State<HomePage> {
                 AppTheme.textTheme.headlineSmall?.copyWith(color: Colors.white),
           ),
           SizedBox(height: AppTheme.mediumSpacing),
-          pastServices.isEmpty
-              ? Center(
-                  child: Text(
-                    'No past services booked.',
-                    style: AppTheme.textTheme.bodyMedium?.copyWith(
-                        color: Colors.white.withAlpha((0.7 * 255).toInt())),
-                  ),
-                )
-              : ListView.builder(
-                  shrinkWrap: true,
-                  physics: NeverScrollableScrollPhysics(),
-                  itemCount: pastServices.length,
-                  itemBuilder: (context, index) {
-                    final service = pastServices[index];
-                    return Container(
-                      margin: EdgeInsets.only(bottom: AppTheme.mediumSpacing),
-                      decoration: AppTheme.glassmorphismDecoration,
-                      child: ListTile(
-                        contentPadding: EdgeInsets.all(AppTheme.mediumSpacing),
-                        leading: ClipRRect(
-                          borderRadius:
-                              BorderRadius.circular(AppTheme.smallBorderRadius),
-                          child: Image.network(
-                            service.imageUrl ??
-                                'https://via.placeholder.com/50',
-                            width: 50,
-                            height: 50,
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) {
-                              return Container(
-                                width: 50,
-                                height: 50,
-                                color: AppTheme.surfaceColor,
-                                child: Center(
-                                  child: Text(
-                                    'No Image',
-                                    style: AppTheme.textTheme.bodySmall
-                                        ?.copyWith(color: Colors.white),
-                                    textAlign: TextAlign.center,
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                        ),
-                        title: Text(
-                          service.name,
-                          style: AppTheme.textTheme.titleMedium
-                              ?.copyWith(color: Colors.white),
-                        ),
-                        subtitle: Text(
-                          service.description ?? 'No description available',
-                          style: AppTheme.textTheme.bodySmall?.copyWith(
-                              color:
-                                  Colors.white.withAlpha((0.7 * 255).toInt())),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        trailing: Text(
-                          '\$${service.price.toStringAsFixed(2)}',
-                          style: AppTheme.textTheme.titleSmall
-                              ?.copyWith(color: AppTheme.secondaryColor),
-                        ),
-                        onTap: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => ServiceDetailsPage(
-                              serviceId: service.serviceId!,
-                              userId: widget.userId,
+          Column(
+            children: pastServices.map((service) {
+              return Row(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: Image.network(
+                      '${Config.apiUrl}/${service.imageUrl}',
+                      width: 70,
+                      height: 70,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) {
+                        return Container(
+                          width: 50,
+                          height: 50,
+                          color: AppTheme.surfaceColor,
+                          child: Center(
+                            child: Icon(
+                              Icons.image_not_supported,
+                              color: Colors.white,
                             ),
                           ),
+                        );
+                      },
+                    ),
+                  ),
+                  SizedBox(width: AppTheme.mediumSpacing),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          service.name,
+                          style: TextStyle(fontSize: 16, color: Colors.white),
                         ),
-                      ),
-                    );
-                  },
-                ),
+                        Text(
+                          service.description ??
+                              'Service description not available',
+                          style: TextStyle(
+                              fontSize: 12,
+                              color: Colors.white.withOpacity(0.7)),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Text(
+                    '₹${service.price.toStringAsFixed(2)}',
+                    style: TextStyle(fontSize: 16, color: Colors.white),
+                  ),
+                ],
+              );
+            }).toList(),
+          ),
         ],
       ),
     );

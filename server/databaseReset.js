@@ -27,7 +27,7 @@ const createTables = [
      name TEXT NOT NULL,
      email TEXT UNIQUE NOT NULL,
      phone TEXT,
-     password TEXT NOT NULL,
+     password TEXT,
      createdAt DATETIME DEFAULT CURRENT_TIMESTAMP,
      updatedAt DATETIME DEFAULT CURRENT_TIMESTAMP,
      imageUrl TEXT
@@ -53,16 +53,19 @@ const createTables = [
     );`,
 
     `CREATE TABLE services (
-      serviceId INTEGER PRIMARY KEY AUTOINCREMENT,
-      categoryId INTEGER NOT NULL,
-      name TEXT NOT NULL,
-      description TEXT,
-      price REAL NOT NULL,
-      imageUrl TEXT,
-      duration INTEGER,
-      createdAt DATETIME DEFAULT CURRENT_TIMESTAMP,
-      FOREIGN KEY (categoryId) REFERENCES categories(categoryId)
-    );`,
+         serviceId INTEGER PRIMARY KEY AUTOINCREMENT,
+         categoryId INTEGER NOT NULL,
+         name TEXT NOT NULL,
+         description TEXT NOT NULL,
+         longDescription TEXT,
+         price REAL NOT NULL,
+         imageUrl TEXT,
+         duration INTEGER,
+         features TEXT DEFAULT '[]',
+         createdAt DATETIME DEFAULT CURRENT_TIMESTAMP,
+         rating REAL DEFAULT 0,
+         FOREIGN KEY (categoryId) REFERENCES categories(categoryId)
+     );`,
 
     `CREATE TABLE serviceProviders (
       providerId INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -80,15 +83,13 @@ const createTables = [
     );`,
 
     `CREATE TABLE schedules (
-      scheduleId INTEGER PRIMARY KEY AUTOINCREMENT,
-      providerId INTEGER NOT NULL,
-      availableDate DATE NOT NULL,
-      startTime TEXT NOT NULL,
-      endTime TEXT NOT NULL,
-      status TEXT NOT NULL CHECK(status IN ('available', 'booked')),
-      createdAt DATETIME DEFAULT CURRENT_TIMESTAMP,
-      FOREIGN KEY (providerId) REFERENCES serviceProviders(providerId)
-    );`,
+         scheduleId INTEGER PRIMARY KEY AUTOINCREMENT,
+         providerId INTEGER NOT NULL,
+         availableDate DATE NOT NULL,
+         slots TEXT NOT NULL,
+         createdAt DATETIME DEFAULT CURRENT_TIMESTAMP,
+         FOREIGN KEY (providerId) REFERENCES serviceProviders(providerId)
+     );`,
 
     `CREATE TABLE bookings (
       bookingId INTEGER PRIMARY KEY AUTOINCREMENT,
