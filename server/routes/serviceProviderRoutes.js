@@ -24,10 +24,8 @@ router.get('/service_providers', async (req, res) => {
              sp.price,
              sp.experience,
              sp.reviews,
-             sp.averageRating,
-             sp.reviewCount,
-             -- AVG(rr.rating) AS averageRating,
-             -- COUNT(DISTINCT rr.reviewId) AS reviewCount,
+             AVG(rr.rating) AS averageRating,
+             COUNT(DISTINCT rr.reviewId) AS reviewCount,
              sp.createdAt
       FROM serviceProviders sp
       LEFT JOIN ratingReviews rr ON sp.providerId = rr.providerId
@@ -67,10 +65,11 @@ router.get('/service_providers/:providerId', async (req, res) => {
              sp.price,
              sp.experience,
              sp.reviews,
-             sp.averageRating,
-             sp.reviewCount,
+             AVG(rr.rating) AS averageRating,
+             COUNT(DISTINCT rr.reviewId) AS reviewCount,
              sp.createdAt
       FROM serviceProviders sp
+      LEFT JOIN ratingReviews rr ON sp.providerId = rr.providerId
       WHERE sp.providerId = ?`;
 
     const [provider] = await getRows(providerQuery, [providerId]);
