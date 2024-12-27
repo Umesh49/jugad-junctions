@@ -57,7 +57,7 @@ class RegisterPage extends StatelessWidget {
         Text(
           'Join the Jugaad Junction community',
           style: AppTheme.textTheme.titleMedium?.copyWith(
-            color: Colors.white.withOpacity(0.8),
+            color: Colors.white.withAlpha(204),
           ),
         ),
       ],
@@ -109,34 +109,39 @@ class RegisterPage extends StatelessWidget {
             },
           ),
           const SizedBox(height: AppTheme.mediumSpacing),
-          _buildSocialButtons(),
+          _buildSocialButtons(context),
         ],
       ),
     );
   }
 
-  Widget _buildSocialButtons() {
+  Widget _buildSocialButtons(BuildContext context) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        _buildSocialButton(LucideIcons.facebook, Colors.blue),
+        _buildSocialButton(LucideIcons.facebook, Colors.blue, context),
         const SizedBox(width: AppTheme.mediumSpacing),
-        _buildSocialButton(LucideIcons.twitter, Colors.lightBlue),
+        _buildSocialButton(LucideIcons.twitter, Colors.lightBlue, context),
         const SizedBox(width: AppTheme.mediumSpacing),
-        _buildSocialButton(LucideIcons.github, Colors.black),
+        _buildSocialButton(LucideIcons.github, Colors.black, context),
       ],
     );
   }
 
-  Widget _buildSocialButton(IconData icon, Color color) {
+  Widget _buildSocialButton(IconData icon, Color color, BuildContext context) {
     return Container(
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: color.withOpacity(0.1),
+        color: color.withAlpha(26),
       ),
       child: IconButton(
         icon: Icon(icon, color: color),
-        onPressed: () {},
+        onPressed: () {
+          // Navigate to the bottom navigation bar in future updates
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text("Social login coming soon")),
+          );
+        },
       ),
     );
   }

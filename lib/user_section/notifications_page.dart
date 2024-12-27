@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:glassmorphism/glassmorphism.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
-import '../theme/theme.dart'; // Assuming you already have your theme defined
+import '../theme/theme.dart';
 
 class NotificationsPage extends StatefulWidget {
   const NotificationsPage({Key? key}) : super(key: key);
@@ -12,18 +12,53 @@ class NotificationsPage extends StatefulWidget {
 }
 
 class _NotificationsPageState extends State<NotificationsPage> {
+  List<Map<String, dynamic>> notifications = [
+    {
+      'category': 'Booking Update',
+      'message':
+          'Your service with Ram Electricals is confirmed for 4:00 PM today.',
+      'time': '2 hours ago',
+      'icon': LucideIcons.bell
+    },
+    {
+      'category': 'Promotion',
+      'message': 'Get 20% off on your next plumbing service!',
+      'time': '1 day ago',
+      'icon': LucideIcons.gift
+    },
+    {
+      'category': 'System Alert',
+      'message':
+          'New app update available. Please update to access new features.',
+      'time': '2 days ago',
+      'icon': LucideIcons.alertCircle
+    },
+    {
+      'category': 'Booking Update',
+      'message': 'Your plumbing service is scheduled for 11:00 AM tomorrow.',
+      'time': '3 hours ago',
+      'icon': LucideIcons.bell
+    },
+  ];
+
+  void _clearAllNotifications() {
+    setState(() {
+      notifications.clear();
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.primaryColor, // Keep background color as blue
+      backgroundColor: AppTheme.primaryColor,
       body: Container(
         decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
-              AppTheme.backgroundColor.withValues(alpha: 0.1),
-              AppTheme.surfaceColor.withValues(alpha: 0.05),
+              AppTheme.backgroundColor.withValues(alpha: 25),
+              AppTheme.surfaceColor.withValues(alpha: 13),
             ],
           ),
         ),
@@ -32,26 +67,24 @@ class _NotificationsPageState extends State<NotificationsPage> {
             slivers: [
               SliverAppBar(
                 floating: true,
-                foregroundColor:
-                    Colors.white, // Change app bar icon/text color to white
                 snap: true,
                 backgroundColor: Colors.transparent,
                 elevation: 0,
                 title: const Text(
                   'Notifications',
                   style: TextStyle(
-                    color: Colors.white, // White text in AppBar
+                    color: Colors.white,
                     fontSize: 24,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
                 actions: [
                   TextButton(
-                    onPressed: () {},
+                    onPressed: _clearAllNotifications,
                     child: const Text(
                       'Clear All',
                       style: TextStyle(
-                        color: Colors.white, // White color for the button text
+                        color: Colors.white,
                         fontSize: 16,
                       ),
                     ),
@@ -63,7 +96,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                   (context, index) {
                     return _buildNotificationItem(index);
                   },
-                  childCount: 4, // Number of sample notifications
+                  childCount: notifications.length,
                 ),
               ),
             ],
@@ -73,48 +106,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
     );
   }
 
-  // Build individual notification item with sample data
   Widget _buildNotificationItem(int index) {
-    // Sample data based on index
-    String category;
-    String message;
-    String time;
-    IconData icon;
-
-    switch (index) {
-      case 0:
-        category = 'Booking Update';
-        message =
-            'Your service with Ram Electricals is confirmed for 4:00 PM today.';
-        time = '2 hours ago';
-        icon = LucideIcons.bell;
-        break;
-      case 1:
-        category = 'Promotion';
-        message = 'Get 20% off on your next plumbing service!';
-        time = '1 day ago';
-        icon = LucideIcons.gift;
-        break;
-      case 2:
-        category = 'System Alert';
-        message =
-            'New app update available. Please update to access new features.';
-        time = '2 days ago';
-        icon = LucideIcons.alertCircle;
-        break;
-      case 3:
-        category = 'Booking Update';
-        message = 'Your plumbing service is scheduled for 11:00 AM tomorrow.';
-        time = '3 hours ago';
-        icon = LucideIcons.bell;
-        break;
-      default:
-        category = 'Unknown';
-        message = 'No information available.';
-        time = 'N/A';
-        icon = LucideIcons.info;
-    }
-
+    final notification = notifications[index];
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
       child: GlassmorphicContainer(
@@ -128,16 +121,16 @@ class _NotificationsPageState extends State<NotificationsPage> {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Colors.white.withValues(alpha: 0.1),
-            Colors.white.withValues(alpha: 0.05),
+            Colors.white.withValues(alpha: 25),
+            Colors.white.withValues(alpha: 13),
           ],
         ),
         borderGradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Colors.white.withValues(alpha: 0.5),
-            Colors.white.withValues(alpha: 0.5),
+            Colors.white.withValues(alpha: 127),
+            Colors.white.withValues(alpha: 127),
           ],
         ),
         child: Padding(
@@ -145,26 +138,23 @@ class _NotificationsPageState extends State<NotificationsPage> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Icon Container
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: Colors.white
-                      .withValues(alpha: 0.1), // White background for icon
+                  color: Colors.white.withValues(alpha: 25),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(icon, color: Colors.white), // White icon
+                child: Icon(notification['icon'], color: Colors.white),
               ),
               const SizedBox(width: 15),
-              // Notification Texts Container
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      category,
+                      notification['category'],
                       style: const TextStyle(
-                        color: Colors.white, // White text for category
+                        color: Colors.white,
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
                       ),
@@ -172,9 +162,9 @@ class _NotificationsPageState extends State<NotificationsPage> {
                     const SizedBox(height: 5),
                     Flexible(
                       child: Text(
-                        message,
+                        notification['message'],
                         style: const TextStyle(
-                          color: Colors.white, // White text for message
+                          color: Colors.white,
                           fontSize: 16,
                         ),
                         overflow: TextOverflow.ellipsis,
@@ -183,10 +173,9 @@ class _NotificationsPageState extends State<NotificationsPage> {
                     ),
                     const SizedBox(height: 5),
                     Text(
-                      time,
+                      notification['time'],
                       style: TextStyle(
-                        color: Colors.white
-                            .withOpacity(0.6), // Light white for time
+                        color: Colors.white.withValues(alpha: 153),
                         fontSize: 12,
                       ),
                     ),

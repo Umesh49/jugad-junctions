@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:glassmorphism/glassmorphism.dart';
 import 'package:jugad_junction/theme/theme.dart';
+
+import '../components/glassmorphic_help_container.dart';
 
 class HelpSupportPage extends StatelessWidget {
   const HelpSupportPage({Key? key}) : super(key: key);
@@ -9,26 +10,25 @@ class HelpSupportPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       body: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [AppTheme.backgroundColor, AppTheme.surfaceColor],
+            colors: AppTheme.primaryGradient,
           ),
         ),
         child: SafeArea(
           child: CustomScrollView(
             slivers: [
-              const SliverAppBar(
+              SliverAppBar(
                 floating: true,
                 snap: true,
                 backgroundColor: Colors.transparent,
                 elevation: 0,
                 title: Text(
                   'Help & Support',
-                  style: TextStyle(
-                    color: AppTheme.textColor,
-                    fontSize: 24,
+                  style: AppTheme.textTheme.headlineSmall?.copyWith(
+                    color: Colors.white,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -36,61 +36,69 @@ class HelpSupportPage extends StatelessWidget {
               SliverList(
                 delegate: SliverChildListDelegate([
                   _buildSection(
-                      'Frequently Asked Questions', Icons.question_answer, [
-                    _buildFAQItem('How can I cancel a booking?'),
-                    _buildFAQItem('What if the service provider is late?'),
-                    _buildFAQItem('How do I update my profile information?'),
-                  ]),
-                  _buildSection('Contact Support', Icons.contact_support, [
-                    const Text('Email: support@example.com',
-                        style: TextStyle(color: AppTheme.textColor)),
-                    const SizedBox(height: 10),
-                    const Text('Phone: +1 234 567 890',
-                        style: TextStyle(color: AppTheme.textColor)),
-                  ]),
-                  _buildSection('Track Complaints', Icons.assignment, [
-                    const Text(
+                    'Frequently Asked Questions',
+                    Icons.question_answer,
+                    [
+                      _buildFAQItem('How can I cancel a booking?'),
+                      _buildFAQItem('What if the service provider is late?'),
+                      _buildFAQItem('How do I update my profile information?'),
+                    ],
+                  ),
+                  _buildSection(
+                    'Contact Support',
+                    Icons.contact_support,
+                    [
+                      Text('Email: support@example.com',
+                          style: AppTheme.textTheme.bodyLarge),
+                      SizedBox(height: AppTheme.smallSpacing),
+                      Text('Phone: +1 234 567 890',
+                          style: AppTheme.textTheme.bodyLarge),
+                    ],
+                  ),
+                  _buildSection(
+                    'Track Complaints',
+                    Icons.assignment,
+                    [
+                      Text(
                         'View the status of your complaints and updates directly in this section.',
-                        style: TextStyle(color: AppTheme.textColor)),
-                  ]),
-                  _buildSection('Give Feedback', Icons.feedback, [
-                    const Text(
+                        style: AppTheme.textTheme.bodyLarge,
+                      ),
+                    ],
+                  ),
+                  _buildSection(
+                    'Give Feedback',
+                    Icons.feedback,
+                    [
+                      Text(
                         'We value your feedback! Let us know how we can improve our services.',
-                        style: TextStyle(color: AppTheme.textColor)),
-                    const SizedBox(height: 10),
-                    ElevatedButton(
-                      onPressed: () {
-                        // TODO: Navigate to feedback form
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.primaryColor,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 20, vertical: 10),
-                        textStyle: const TextStyle(fontSize: 14),
+                        style: AppTheme.textTheme.bodyLarge,
                       ),
-                      child: const Text('Submit Feedback'),
-                    ),
-                  ]),
-                  _buildSection('User Guides', Icons.book, [
-                    const Text(
+                      SizedBox(height: AppTheme.mediumSpacing),
+                      ElevatedButton(
+                        onPressed: () {
+                          // TODO: Navigate to feedback form
+                        },
+                        child: Text('Submit Feedback'),
+                      ),
+                    ],
+                  ),
+                  _buildSection(
+                    'User Guides',
+                    Icons.book,
+                    [
+                      Text(
                         'Learn how to use the platform effectively with our detailed guides.',
-                        style: TextStyle(color: AppTheme.textColor)),
-                    const SizedBox(height: 10),
-                    ElevatedButton(
-                      onPressed: () {
-                        // TODO: Navigate to guides section
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.primaryColor,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 20, vertical: 10),
-                        textStyle: const TextStyle(fontSize: 14),
+                        style: AppTheme.textTheme.bodyLarge,
                       ),
-                      child: const Text('View Guides'),
-                    ),
-                  ]),
+                      SizedBox(height: AppTheme.mediumSpacing),
+                      ElevatedButton(
+                        onPressed: () {
+                          // TODO: Navigate to guides section
+                        },
+                        child: Text('View Guides'),
+                      ),
+                    ],
+                  ),
                 ]),
               ),
             ],
@@ -102,15 +110,15 @@ class HelpSupportPage extends StatelessWidget {
 
   Widget _buildFAQItem(String question) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8.0),
+      padding: EdgeInsets.symmetric(vertical: AppTheme.smallSpacing),
       child: Row(
         children: [
-          const Icon(Icons.question_answer, color: AppTheme.primaryColor),
-          const SizedBox(width: 10),
+          Icon(Icons.question_answer, color: AppTheme.accentColor),
+          SizedBox(width: AppTheme.smallSpacing),
           Expanded(
             child: Text(
               question,
-              style: const TextStyle(color: AppTheme.textColor, fontSize: 16),
+              style: AppTheme.textTheme.bodyLarge,
             ),
           ),
         ],
@@ -120,47 +128,34 @@ class HelpSupportPage extends StatelessWidget {
 
   Widget _buildSection(String title, IconData icon, List<Widget> content) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10.0, horizontal: 20.0),
-      child: GlassmorphicFlexContainer(
-        borderRadius: 20,
+      padding: EdgeInsets.symmetric(
+        vertical: AppTheme.mediumSpacing,
+        horizontal: AppTheme.largeSpacing,
+      ),
+      child: GlassmorphicHelpContainer(
+        borderRadius: AppTheme.largeBorderRadius,
         blur: 20,
         border: 2,
-        linearGradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Colors.white.withOpacity(0.1),
-            Colors.white.withOpacity(0.05),
-          ],
-        ),
-        borderGradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Colors.white.withOpacity(0.5),
-            Colors.white.withOpacity(0.5),
-          ],
-        ),
         child: Padding(
-          padding: const EdgeInsets.all(20.0),
+          padding: EdgeInsets.all(AppTheme.largeSpacing),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-                  Icon(icon, color: AppTheme.primaryColor, size: 28),
-                  const SizedBox(width: 10),
+                  Icon(icon,
+                      color: AppTheme.accentColor,
+                      size: AppTheme.largeIconSize),
+                  SizedBox(width: AppTheme.smallSpacing),
                   Text(
                     title,
-                    style: const TextStyle(
-                      fontSize: 20,
+                    style: AppTheme.textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.bold,
-                      color: AppTheme.textColor,
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 20),
+              SizedBox(height: AppTheme.mediumSpacing),
               ...content,
             ],
           ),

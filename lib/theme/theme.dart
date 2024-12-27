@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class AppTheme {
-  // Refined Color Palette
   static const Color primaryColor = Color(0xFF1E3A8A);
   static const Color secondaryColor = Color(0xFFFFA000);
   static const Color accentColor = Color(0xFF64B5F6);
@@ -11,18 +10,16 @@ class AppTheme {
   static const Color textColor = Color(0xFF2C3E50);
   static const Color textColorLight = Color(0xFF7F8C8D);
   static const Color errorColor = Color(0xFFE74C3C);
-  static const Color successColor = Color(0xFF28A745); // Green for success
-  static const Color warningColor = Color(0xFFFFC107); // Yellow for warnings
-  static const Color infoColor = Color(0xFF17A2B8); // Blue for info
-  static const Color greyColor = Color(0xFF6C757D); // Grey color
+  static const Color successColor = Color(0xFF28A745);
+  static const Color warningColor = Color(0xFFFFC107);
+  static const Color infoColor = Color(0xFF17A2B8);
+  static const Color greyColor = Color(0xFF6C757D);
 
-  // Gradient Colors
   static const List<Color> primaryGradient = [
     Color(0xFF1E3A8A),
     Color(0xFF2563EB),
   ];
 
-  // Text Theme
   static final TextTheme textTheme = TextTheme(
     displayLarge: GoogleFonts.playfairDisplay(
       fontSize: 96,
@@ -102,7 +99,6 @@ class AppTheme {
     ),
   );
 
-  // Refined Button Themes
   static final ElevatedButtonThemeData elevatedButtonTheme =
       ElevatedButtonThemeData(
     style: ElevatedButton.styleFrom(
@@ -130,7 +126,6 @@ class AppTheme {
     ),
   );
 
-  // Refined Input Decoration Theme
   static final InputDecorationTheme inputDecorationTheme = InputDecorationTheme(
     filled: true,
     fillColor: surfaceColor,
@@ -160,20 +155,18 @@ class AppTheme {
     suffixIconColor: accentColor,
   );
 
-  // Refined Card Theme
   static final CardTheme cardTheme = CardTheme(
     color: surfaceColor,
     elevation: 8,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(20),
     ),
-    shadowColor: Colors.black.withOpacity(0.1),
+    shadowColor: Colors.black.withValues(alpha: 25),
   );
 
-  // Refined Chip Theme
   static final ChipThemeData chipTheme = ChipThemeData(
     backgroundColor: surfaceColor,
-    disabledColor: textColorLight.withOpacity(0.12),
+    disabledColor: textColorLight.withValues(alpha: 31),
     selectedColor: primaryColor,
     secondarySelectedColor: secondaryColor,
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -182,65 +175,55 @@ class AppTheme {
     brightness: Brightness.light,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(20),
-      side: BorderSide(color: primaryColor.withOpacity(0.5)),
+      side: BorderSide(color: primaryColor.withValues(alpha: 127)),
     ),
   );
 
-  // Glassmorphism Decoration
   static BoxDecoration glassmorphismDecoration = BoxDecoration(
     gradient: LinearGradient(
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
       colors: [
-        Colors.white.withOpacity(0.2),
-        Colors.white.withOpacity(0.05),
+        Colors.white.withValues(alpha: 51),
+        Colors.white.withValues(alpha: 13),
       ],
     ),
     borderRadius: BorderRadius.circular(20),
-    border: Border.all(
-      color: Colors.white.withOpacity(0.2),
-    ),
+    border: Border.all(color: Colors.white.withValues(alpha: 51)),
     boxShadow: [
       BoxShadow(
-        color: Colors.black.withOpacity(0.1),
+        color: Colors.black.withValues(alpha: 25),
         blurRadius: 10,
         spreadRadius: 5,
       ),
     ],
   );
 
-  // Animation Durations
   static const Duration shortAnimationDuration = Duration(milliseconds: 200);
   static const Duration mediumAnimationDuration = Duration(milliseconds: 350);
   static const Duration longAnimationDuration = Duration(milliseconds: 500);
 
-  // Spacing Constants
   static const double smallSpacing = 8.0;
   static const double mediumSpacing = 16.0;
   static const double largeSpacing = 24.0;
 
-  // Border Radius Constants
   static const double smallBorderRadius = 8.0;
   static const double mediumBorderRadius = 12.0;
   static const double largeBorderRadius = 20.0;
 
-  // Icon Sizes
   static const double smallIconSize = 16.0;
   static const double mediumIconSize = 24.0;
   static const double largeIconSize = 32.0;
 
-  // App-specific constants
   static const String appName = "Jugaad Junction";
   static const String appTagline = "Connect with local service providers";
 
-  // Shimmer Effect Colors
   static const Color shimmerBaseColor = Color(0xFFE0E0E0);
   static const Color shimmerHighlightColor = Color(0xFFF5F5F5);
 
-  // Custom Shadows
   static List<BoxShadow> get softShadow => [
         BoxShadow(
-          color: Colors.black.withOpacity(0.05),
+          color: Colors.black.withValues(alpha: 13),
           blurRadius: 10,
           spreadRadius: 0,
         ),
@@ -248,26 +231,24 @@ class AppTheme {
 
   static List<BoxShadow> get mediumShadow => [
         BoxShadow(
-          color: Colors.black.withOpacity(0.1),
+          color: Colors.black.withValues(alpha: 25),
           blurRadius: 20,
           spreadRadius: 5,
         ),
       ];
 
-  // Custom Gradients
   static LinearGradient get primaryButtonGradient => LinearGradient(
-        colors: [primaryColor, primaryColor.withOpacity(0.8)],
+        colors: [primaryColor, primaryColor.withValues(alpha: 204)],
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
       );
 
   static LinearGradient get secondaryButtonGradient => LinearGradient(
-        colors: [secondaryColor, secondaryColor.withOpacity(0.8)],
+        colors: [secondaryColor, secondaryColor.withValues(alpha: 204)],
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
       );
 
-  // Theme Data
   static ThemeData get lightTheme => ThemeData(
         primaryColor: primaryColor,
         scaffoldBackgroundColor: backgroundColor,
@@ -282,6 +263,28 @@ class AppTheme {
           secondary: secondaryColor,
           surface: surfaceColor,
           error: errorColor,
+          onPrimary: Colors.white,
+          onSecondary: Colors.white,
+          onSurface: textColor,
+          onError: Colors.white,
+          brightness: Brightness.light,
+        ),
+        appBarTheme: AppBarTheme(
+          backgroundColor: primaryColor,
+          foregroundColor: Colors.white,
+          elevation: 4,
+          centerTitle: true,
+          titleTextStyle: textTheme.titleLarge?.copyWith(color: Colors.white),
+        ),
+        floatingActionButtonTheme: FloatingActionButtonThemeData(
+          backgroundColor: accentColor,
+          foregroundColor: Colors.white,
+        ),
+        bottomNavigationBarTheme: BottomNavigationBarThemeData(
+          backgroundColor: surfaceColor,
+          selectedItemColor: primaryColor,
+          unselectedItemColor: textColorLight,
+          showUnselectedLabels: true,
         ),
       );
 }

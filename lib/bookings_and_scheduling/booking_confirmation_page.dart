@@ -42,8 +42,8 @@ class BookingConfirmationPage extends StatelessWidget {
                   const SizedBox(height: AppTheme.smallSpacing),
                   Text(
                     'Your service has been booked successfully.',
-                    style: AppTheme.textTheme.titleMedium
-                        ?.copyWith(color: Colors.white.withOpacity(0.7)),
+                    style: AppTheme.textTheme.titleMedium?.copyWith(
+                        color: AppTheme.textColor.withValues(alpha: 0.7)),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: AppTheme.largeSpacing),

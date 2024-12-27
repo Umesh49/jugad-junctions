@@ -9,6 +9,7 @@ import 'package:jugad_junction/models/Category.dart';
 import 'package:jugad_junction/models/Service.dart';
 import 'package:jugad_junction/service_details_page.dart';
 import 'package:jugad_junction/theme/theme.dart';
+import 'package:jugad_junction/user_section/notifications_page.dart';
 
 class HomePage extends StatefulWidget {
   final int userId;
@@ -208,7 +209,12 @@ class _HomePageState extends State<HomePage> {
           icon: Icon(Icons.notifications_outlined,
               color: Colors.white, size: AppTheme.mediumIconSize),
           onPressed: () {
-            // TODO: Implement notifications
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => NotificationsPage(),
+              ),
+            );
           },
         ),
       ],
@@ -225,7 +231,7 @@ class _HomePageState extends State<HomePage> {
           Text(
             AppTheme.appTagline,
             style: AppTheme.textTheme.titleMedium
-                ?.copyWith(color: Colors.white.withOpacity(0.7)),
+                ?.copyWith(color: Colors.white.withAlpha((0.7 * 255).toInt())),
           ),
         ],
       ),
@@ -259,7 +265,8 @@ class _HomePageState extends State<HomePage> {
                     width: 60,
                     height: 60,
                     decoration: BoxDecoration(
-                      color: AppTheme.surfaceColor.withOpacity(0.2),
+                      color:
+                          AppTheme.surfaceColor.withAlpha((0.25 * 255).toInt()),
                       borderRadius: BorderRadius.circular(30),
                     ),
                     child: Center(
@@ -273,8 +280,8 @@ class _HomePageState extends State<HomePage> {
                   SizedBox(height: AppTheme.smallSpacing),
                   Text(
                     categories[index].name,
-                    style: AppTheme.textTheme.bodyMedium
-                        ?.copyWith(color: Colors.white),
+                    style: AppTheme.textTheme.bodyMedium?.copyWith(
+                        color: Colors.white.withAlpha((0.9 * 255).toInt())),
                     textAlign: TextAlign.center,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
@@ -408,13 +415,12 @@ class _HomePageState extends State<HomePage> {
                 AppTheme.textTheme.headlineSmall?.copyWith(color: Colors.white),
           ),
           SizedBox(height: AppTheme.mediumSpacing),
-          // Check if pastServices is empty and show a message if so
           pastServices.isEmpty
               ? Center(
                   child: Text(
                     'No past services booked.',
-                    style: AppTheme.textTheme.bodyMedium
-                        ?.copyWith(color: Colors.white.withOpacity(0.7)),
+                    style: AppTheme.textTheme.bodyMedium?.copyWith(
+                        color: Colors.white.withAlpha((0.7 * 255).toInt())),
                   ),
                 )
               : ListView.builder(
@@ -461,8 +467,9 @@ class _HomePageState extends State<HomePage> {
                         ),
                         subtitle: Text(
                           service.description ?? 'No description available',
-                          style: AppTheme.textTheme.bodySmall
-                              ?.copyWith(color: Colors.white.withOpacity(0.7)),
+                          style: AppTheme.textTheme.bodySmall?.copyWith(
+                              color:
+                                  Colors.white.withAlpha((0.7 * 255).toInt())),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),

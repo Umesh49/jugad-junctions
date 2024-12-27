@@ -19,10 +19,8 @@ class PremiumCard extends StatelessWidget {
       duration: AppTheme.mediumAnimationDuration,
       decoration: BoxDecoration(
         color: useGlassmorphism
-            ? Colors.white
-                .withOpacity(0.2) // Semi-transparent white for glassmorphism
-            : AppTheme
-                .cardTheme.color, // Use a solid color if glassmorphism is off
+            ? Colors.white.withValues(alpha: 0.2)
+            : AppTheme.cardTheme.color,
         borderRadius: BorderRadius.circular(20),
       ),
       child: ClipRRect(

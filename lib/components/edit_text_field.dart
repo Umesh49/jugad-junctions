@@ -47,7 +47,7 @@ class EditTextField extends StatelessWidget {
         borderRadius: BorderRadius.circular(15),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withAlpha(12),
             blurRadius: 5,
             offset: const Offset(0, 2),
           )
@@ -80,13 +80,13 @@ class EditTextField extends StatelessWidget {
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(15),
             borderSide: BorderSide(
-              color: AppTheme.primaryColor.withOpacity(0.3),
+              color: AppTheme.primaryColor.withAlpha(76),
             ),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(15),
             borderSide: BorderSide(
-              color: AppTheme.primaryColor.withOpacity(0.3),
+              color: AppTheme.primaryColor.withAlpha(76),
             ),
           ),
           focusedBorder: OutlineInputBorder(
@@ -111,10 +111,10 @@ class EditTextField extends StatelessWidget {
             ),
           ),
           labelStyle: TextStyle(
-            color: AppTheme.textColor.withOpacity(0.8),
+            color: AppTheme.textColor.withAlpha(204),
           ),
           hintStyle: TextStyle(
-            color: AppTheme.textColor.withOpacity(0.5),
+            color: AppTheme.textColor.withAlpha(127),
           ),
           errorStyle: const TextStyle(
             color: Colors.red,
