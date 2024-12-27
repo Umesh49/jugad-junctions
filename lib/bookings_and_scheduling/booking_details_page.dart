@@ -2,11 +2,11 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 
 import '../config.dart';
-import '../models/Booking.dart';
-import '../models/Payment.dart';
+import '../models/Service.dart';
 import '../models/ServiceProvider.dart';
 import '../theme/theme.dart';
 
@@ -24,7 +24,8 @@ class BookingDetailsPage extends StatefulWidget {
   _BookingDetailsPageState createState() => _BookingDetailsPageState();
 }
 
-class _BookingDetailsPageState extends State<BookingDetailsPage> {
+class _BookingDetailsPageState extends State<BookingDetailsPage>
+    with SingleTickerProviderStateMixin {
   late Future<Map<String, dynamic>> _bookingData;
 
   @override
@@ -35,64 +36,57 @@ class _BookingDetailsPageState extends State<BookingDetailsPage> {
 
   Future<Map<String, dynamic>> _fetchAllDetails() async {
     try {
-      // Fetch booking details first
-      final bookingResponse =
-          await fetchBookingDetails(widget.bookingId, widget.userId);
-
-      // Fetch payment details after booking details
-      final paymentResponse =
-          await fetchPaymentDetails(widget.bookingId, widget.userId);
-
-      // Fetch provider details after payment details
+      final bookingResponse = await fetchBookingDetails(widget.userId);
       final providerResponse =
-          await fetchProviderDetails(widget.bookingId, widget.userId);
+          await fetchProviderDetails(bookingResponse['providerId']);
+      final serviceResponse =
+          await fetchServiceDetails(bookingResponse['serviceId']);
 
       return {
         'booking': bookingResponse,
-        'payment': paymentResponse,
         'provider': providerResponse,
+        'service': serviceResponse,
       };
     } catch (e) {
       throw Exception('Failed to load booking details: $e');
     }
   }
 
-  Future<Booking> fetchBookingDetails(String bookingId, int userId) async {
-    final response = await http.get(
-      Uri.parse('${Config.apiUrl}/bookings/$bookingId?userId=$userId'),
-    );
+  Future<Map<String, dynamic>> fetchBookingDetails(int userId) async {
+    final response =
+        await http.get(Uri.parse('${Config.apiUrl}/bookings?userId=$userId'));
 
     if (response.statusCode == 200) {
-      return Booking.fromJson(json.decode(response.body));
+      final List<dynamic> data = json.decode(response.body);
+      if (data.isNotEmpty) {
+        return data.first; // Assuming the first item is the relevant booking
+      } else {
+        throw Exception('No bookings found');
+      }
     } else {
       throw Exception('Failed to load booking details');
     }
   }
 
-  Future<Payment> fetchPaymentDetails(String bookingId, int userId) async {
-    final response = await http.get(
-      Uri.parse(
-          '${Config.apiUrl}/payments?bookingId=$bookingId&userId=$userId'),
-    );
-
-    if (response.statusCode == 200) {
-      return Payment.fromJson(json.decode(response.body));
-    } else {
-      throw Exception('Failed to load payment details');
-    }
-  }
-
-  Future<ServiceProvider> fetchProviderDetails(
-      String bookingId, int userId) async {
-    final response = await http.get(
-      Uri.parse(
-          '${Config.apiUrl}/service_providers/booking/$bookingId?userId=$userId'),
-    );
+  Future<ServiceProvider> fetchProviderDetails(int providerId) async {
+    final response = await http
+        .get(Uri.parse('${Config.apiUrl}/service_providers/$providerId'));
 
     if (response.statusCode == 200) {
       return ServiceProvider.fromJson(json.decode(response.body));
     } else {
       throw Exception('Failed to load provider details');
+    }
+  }
+
+  Future<Service> fetchServiceDetails(int serviceId) async {
+    final response =
+        await http.get(Uri.parse('${Config.apiUrl}/services/$serviceId'));
+
+    if (response.statusCode == 200) {
+      return Service.fromJson(json.decode(response.body)['data']);
+    } else {
+      throw Exception('Failed to load service details');
     }
   }
 
@@ -199,9 +193,11 @@ class _BookingDetailsPageState extends State<BookingDetailsPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title:
-            Text('Booking Details', style: AppTheme.textTheme.headlineMedium),
+        title: Text('Booking Details',
+            style: AppTheme.textTheme.headlineMedium
+                ?.copyWith(color: Colors.white)),
         backgroundColor: AppTheme.primaryColor,
+        elevation: 0,
       ),
       body: FutureBuilder<Map<String, dynamic>>(
         future: _bookingData,
@@ -220,16 +216,12 @@ class _BookingDetailsPageState extends State<BookingDetailsPage> {
                     const Icon(Icons.error_outline,
                         size: 48, color: Colors.red),
                     const SizedBox(height: 16),
-                    Text(
-                      'Error loading booking details',
-                      style: AppTheme.textTheme.titleMedium,
-                    ),
+                    Text('Error loading booking details',
+                        style: AppTheme.textTheme.titleMedium),
                     const SizedBox(height: 8),
-                    Text(
-                      snapshot.error.toString(),
-                      textAlign: TextAlign.center,
-                      style: AppTheme.textTheme.bodyMedium,
-                    ),
+                    Text(snapshot.error.toString(),
+                        textAlign: TextAlign.center,
+                        style: AppTheme.textTheme.bodyMedium),
                   ],
                 ),
               ),
@@ -240,102 +232,194 @@ class _BookingDetailsPageState extends State<BookingDetailsPage> {
             return const Center(child: Text('No booking data available'));
           }
 
-          final booking = snapshot.data!['booking'] as Booking;
-          final payment = snapshot.data!['payment'] as Payment;
+          final booking = snapshot.data!['booking'];
           final provider = snapshot.data!['provider'] as ServiceProvider;
+          final service = snapshot.data!['service'] as Service;
 
-          return SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Booking Summary
-                _buildDetailSection(
-                  title: 'Booking Summary',
+          return Stack(
+            children: [
+              Container(
+                height: 150,
+                color: AppTheme.primaryColor,
+              ),
+              SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 80),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'Booking #${booking.bookingId}',
-                          style: AppTheme.textTheme.titleLarge,
+                    Card(
+                      elevation: 4,
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(15)),
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                    'Booking #${booking['bookingId'] ?? 'N/A'}',
+                                    style: AppTheme.textTheme.titleLarge),
+                                _buildStatusBadge(booking['status'] ?? 'N/A'),
+                              ],
+                            ),
+                            const Divider(height: 24),
+                            _buildDetailItem(
+                                label: 'Date',
+                                value:
+                                    _parseDate(booking['bookingDate']) ?? 'N/A',
+                                icon: Icons.calendar_today),
+                            _buildDetailItem(
+                                label: 'Total Amount',
+                                value:
+                                    '₹${(booking['totalPrice'] ?? 0.0).toStringAsFixed(2)}',
+                                icon: Icons.attach_money),
+                          ],
                         ),
-                        _buildStatusBadge(booking.status),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    _buildDetailSection(
+                      title: 'Service Details',
+                      children: [
+                        _buildDetailItem(
+                            label: 'Service Name',
+                            value: service.name ?? 'N/A',
+                            icon: Icons.cleaning_services),
+                        _buildDetailItem(
+                            label: 'Service Features',
+                            value: service.features.isNotEmpty
+                                ? service.features[0]
+                                : 'No features available',
+                            icon: Icons.description),
+                        if (service.features.length > 1)
+                          _buildDetailItem(
+                              label: 'Feature 2',
+                              value: service.features[1],
+                              icon: Icons.description),
+                        if (service.features.length > 2)
+                          _buildDetailItem(
+                              label: 'Feature 3',
+                              value: service.features[2],
+                              icon: Icons.description),
+                        _buildDetailItem(
+                            label: 'Service Duration',
+                            value: '${service.duration ?? 60} minutes',
+                            icon: Icons.access_alarm),
+                        _buildDetailItem(
+                            label: 'Service Description',
+                            value: service.description ??
+                                'No description available',
+                            icon: Icons.text_snippet),
                       ],
                     ),
-                    const Divider(height: 24),
-                    _buildDetailItem(
-                      label: 'Service',
-                      value: booking.serviceName,
-                      icon: Icons.cleaning_services,
-                    ),
-                    _buildDetailItem(
-                      label: 'Date',
-                      value: booking.formattedDate,
-                      icon: Icons.calendar_today,
-                    ),
-                    _buildDetailItem(
-                      label: 'Time',
-                      value: booking.formattedTime,
-                      icon: Icons.access_time,
-                    ),
-                    _buildDetailItem(
-                      label: 'Total Amount',
-                      value: '\$${booking.totalPrice.toStringAsFixed(2)}',
-                      icon: Icons.attach_money,
+                    const SizedBox(height: 16),
+                    _buildDetailSection(
+                      title: 'Service Provider',
+                      children: [
+                        _buildDetailItem(
+                            label: 'Name',
+                            value: provider.name ?? 'N/A',
+                            icon: Icons.person),
+                        _buildDetailItem(
+                            label: 'Phone',
+                            value: provider.phone ?? 'N/A',
+                            icon: Icons.phone),
+                        _buildDetailItem(
+                            label: 'Email',
+                            value: provider.email ?? 'N/A',
+                            icon: Icons.email),
+                      ],
                     ),
                   ],
                 ),
-
-                // Payment Details
-                _buildDetailSection(
-                  title: 'Payment Information',
-                  children: [
-                    _buildDetailItem(
-                      label: 'Payment Method',
-                      value: payment.paymentMethod,
-                      icon: Icons.payment,
-                    ),
-                    _buildDetailItem(
-                      label: 'Payment Status',
-                      value: payment.status,
-                      icon: Icons.info_outline,
-                    ),
-                    _buildDetailItem(
-                      label: 'Payment Date',
-                      value: DateFormat('MMM dd, yyyy HH:mm')
-                          .format(payment.paymentDate),
-                      icon: Icons.event,
-                    ),
-                  ],
-                ),
-
-                // Service Provider Details
-                _buildDetailSection(
-                  title: 'Service Provider',
-                  children: [
-                    _buildDetailItem(
-                      label: 'Name',
-                      value: provider.name,
-                      icon: Icons.person,
-                    ),
-                    _buildDetailItem(
-                      label: 'Phone',
-                      value: provider.phone ?? 'N/A',
-                      icon: Icons.phone,
-                    ),
-                    _buildDetailItem(
-                      label: 'Email',
-                      value: provider.email ?? 'N/A',
-                      icon: Icons.email,
-                    ),
-                  ],
-                ),
-              ],
-            ),
+              ),
+            ],
           );
         },
       ),
+      bottomNavigationBar: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 16),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          children: [
+            ElevatedButton.icon(
+              onPressed: _takePhoto,
+              icon: const Icon(Icons.camera_alt),
+              label: const Text('Add Photo'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppTheme.secondaryColor,
+                foregroundColor: Colors.white,
+              ),
+            ),
+            ElevatedButton.icon(
+              onPressed: _showCancelConfirmation,
+              icon: const Icon(Icons.cancel),
+              label: const Text('Cancel Booking'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppTheme.errorColor,
+                foregroundColor: Colors.white,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
+  }
+
+  void _takePhoto() async {
+    final ImagePicker _picker = ImagePicker();
+    final XFile? photo = await _picker.pickImage(source: ImageSource.camera);
+
+    if (photo != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+            content: Text(
+                'Photo taken successfully. Upload functionality to be implemented.')),
+      );
+    }
+  }
+
+  void _showCancelConfirmation() {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: Text('Cancel Booking'),
+          content: Text('Are you sure you want to cancel this booking?'),
+          actions: <Widget>[
+            TextButton(
+              child: Text('No'),
+              onPressed: () {
+                Navigator.of(context).pop();
+              },
+            ),
+            TextButton(
+              child: Text('Yes'),
+              onPressed: () {
+                Navigator.of(context).pop();
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                      content: Text('Booking cancellation to be implemented.')),
+                );
+              },
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  String? _parseDate(String? date) {
+    if (date == null || date.isEmpty) return null;
+
+    DateTime? parsedDate = DateTime.tryParse(date);
+    if (parsedDate == null) {
+      return null;
+    }
+
+    return DateFormat('MMM dd, yyyy').format(parsedDate);
   }
 }
