@@ -201,90 +201,108 @@ class _UserProfilePageState extends State<UserProfilePage>
         ),
         if (_showConfirmDialog)
           Container(
+            padding: EdgeInsets.all(16.0),
             color: Colors.black54,
             child: Center(
-                child: PremiumCard(
-                  useGlassmorphism: true,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 24.0),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        // Title
-                        Text(
-                          'Confirm Update',
-                          style: AppTheme.textTheme.titleLarge?.copyWith(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 22,
-                          ),
+              child: PremiumCard(
+                useGlassmorphism: false,
+                child: Padding(
+                  padding: const EdgeInsets.all(AppTheme.largeSpacing),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Confirm Update',
+                        style: AppTheme.textTheme.headlineSmall?.copyWith(
+                          color: AppTheme.primaryColor,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 24, // Increased font size for title
                         ),
-                        const SizedBox(height: 20),
-
-                        // Confirmation Message
-                        Text(
-                          'Are you sure you want to update your profile?',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: Colors.white.withOpacity(0.7),
-                            fontSize: 16,
-                          ),
+                      ),
+                      const SizedBox(height: AppTheme.mediumSpacing),
+                      Text(
+                        'Are you sure you want to update your profile?',
+                        textAlign: TextAlign.center,
+                        style: AppTheme.textTheme.bodyLarge?.copyWith(
+                          color: AppTheme.secondaryColor,
+                          fontSize:
+                              16, // Adjusted font size for the description
                         ),
-                        const SizedBox(height: 20),
-
-                        // Action Buttons
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                          children: [
-                            // Cancel Button
-                            TextButton(
-                              onPressed: () {
-                                setState(() => _showConfirmDialog = false);
-                              },
-                              child: Text(
-                                'Cancel',
-                                style: TextStyle(
-                                  color: AppTheme.primaryColor,
-                                  fontSize: 16,
-                                ),
+                      ),
+                      const SizedBox(height: AppTheme.largeSpacing),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                        children: [
+                          OutlinedButton(
+                            onPressed: () {
+                              setState(() => _showConfirmDialog = false);
+                            },
+                            style: OutlinedButton.styleFrom(
+                              backgroundColor: Colors.red,
+                              foregroundColor: Colors.white,
+                              side: const BorderSide(color: Colors.white),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 24.0,
+                                  vertical: 12.0), // Increased padding
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(
+                                    12.0), // Larger radius for rounded corners
+                              ),
+                              minimumSize:
+                                  Size(140, 50), // Increased button size
+                            ),
+                            child: Text(
+                              'Cancel',
+                              style: AppTheme.textTheme.labelLarge?.copyWith(
+                                fontSize:
+                                    18, // Adjusted font size for the button text
+                                fontWeight:
+                                    FontWeight.w600, // Slightly bolder text
                               ),
                             ),
-
-                            // Confirm Button
-                            ElevatedButton(
-                              onPressed: _isSaving ? null : _handleConfirmUpdate,
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: AppTheme.primaryColor,
-                                foregroundColor: Colors.white,
-                                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                elevation: _isSaving ? 0 : 5,
+                          ),
+                          ElevatedButton(
+                            onPressed: _isSaving ? null : _handleConfirmUpdate,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.green,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 24.0,
+                                  vertical: 12.0), // Increased padding
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(
+                                    12.0), // Larger radius for rounded corners
                               ),
-                              child: _isSaving
-                                  ? const SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                                ),
-                              )
-                                  : const Text(
-                                'Confirm',
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
+                              minimumSize:
+                                  Size(140, 50), // Increased button size
                             ),
-                          ],
-                        ),
-                      ],
-                    ),
+                            child: _isSaving
+                                ? const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      valueColor: AlwaysStoppedAnimation<Color>(
+                                          Colors.white),
+                                    ),
+                                  )
+                                : Text(
+                                    'Confirm',
+                                    style:
+                                        AppTheme.textTheme.labelLarge?.copyWith(
+                                      fontSize:
+                                          18, // Adjusted font size for the button text
+                                      fontWeight: FontWeight
+                                          .w600, // Slightly bolder text
+                                    ),
+                                  ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
-                )
+                ),
+              ),
             ),
           ),
       ],
