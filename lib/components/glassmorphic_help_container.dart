@@ -6,45 +6,25 @@ class GlassmorphicHelpContainer extends StatelessWidget {
   final Widget child;
   final double borderRadius;
   final double blur;
-  final double border;
 
   const GlassmorphicHelpContainer({
     Key? key,
     required this.child,
-    this.borderRadius = 20,
-    this.blur = 20,
-    this.border = 2,
+    this.borderRadius = 0,
+    this.blur = 0,
   }) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(borderRadius),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Colors.white.withValues(alpha: 51),
-            Colors.white.withValues(alpha: 13),
-          ],
-        ),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 51),
-          width: border,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 25),
-            blurRadius: blur,
-            spreadRadius: 5,
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(borderRadius),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(borderRadius),
+            color: Colors.white, // Solid white color for the card
           ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(borderRadius),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
           child: child,
         ),
       ),
