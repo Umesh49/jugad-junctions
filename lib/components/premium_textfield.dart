@@ -29,9 +29,7 @@ class PremiumTextField extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(15),
-        boxShadow: [
-          BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 5)
-        ],
+        boxShadow: [BoxShadow(color: Colors.black.withAlpha(5), blurRadius: 5)],
       ),
       child: TextFormField(
         controller: controller,
@@ -44,7 +42,9 @@ class PremiumTextField extends StatelessWidget {
           prefixIcon: prefixIcon,
           suffixIcon: suffixIcon,
         ).applyDefaults(AppTheme.inputDecorationTheme),
-        style: AppTheme.textTheme.bodyLarge,
+        style: AppTheme.textTheme.bodyLarge?.copyWith(
+          color: AppTheme.textColor.withValues(alpha: 0.9),
+        ),
       ),
     );
   }

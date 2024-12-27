@@ -159,7 +159,7 @@ class _LoginPageState extends State<LoginPage>
         Text(
           AppTheme.appTagline,
           style: AppTheme.textTheme.titleMedium?.copyWith(
-            color: Colors.white.withOpacity(0.8),
+            color: Colors.white.withAlpha(204),
           ),
         ),
       ],
@@ -205,46 +205,42 @@ class _LoginPageState extends State<LoginPage>
             isLoading: _isLoading,
           ),
           const SizedBox(height: AppTheme.mediumSpacing),
-          TextButton(
-            onPressed: () {
-              // TODO: Implement forgot password functionality
-            },
-            child: Text(
-              'Forgot Password?',
-              style: AppTheme.textTheme.bodyMedium
-                  ?.copyWith(color: AppTheme.accentColor),
-            ),
-          ),
-          const SizedBox(height: AppTheme.mediumSpacing),
-          _buildSocialLoginButtons(),
+          _buildSocialLoginButtons(context),
         ],
       ),
     );
   }
 
-  Widget _buildSocialLoginButtons() {
+  Widget _buildSocialLoginButtons(BuildContext context) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        _buildSocialLoginButton(LucideIcons.facebook, Colors.blue),
+        _buildSocialLoginButton(LucideIcons.facebook, Colors.blue, context),
         const SizedBox(width: AppTheme.mediumSpacing),
-        _buildSocialLoginButton(LucideIcons.twitter, Colors.lightBlue),
+        _buildSocialLoginButton(LucideIcons.twitter, Colors.lightBlue, context),
         const SizedBox(width: AppTheme.mediumSpacing),
-        _buildSocialLoginButton(LucideIcons.github, Colors.black),
+        _buildSocialLoginButton(LucideIcons.github, Colors.black, context),
       ],
     );
   }
 
-  Widget _buildSocialLoginButton(IconData icon, Color color) {
+  Widget _buildSocialLoginButton(
+      IconData icon, Color color, BuildContext context) {
     return Container(
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: color.withOpacity(0.1),
+        color: color.withAlpha(26),
       ),
       child: IconButton(
         icon: Icon(icon, color: color),
         onPressed: () {
-          // TODO: Implement social login functionality
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content:
+                  Text('Feature coming soon: Show navbar for social login'),
+              backgroundColor: AppTheme.infoColor,
+            ),
+          );
         },
       ),
     );
