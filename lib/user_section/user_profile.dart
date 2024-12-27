@@ -23,13 +23,12 @@ class _UserProfilePageState extends State<UserProfilePage>
   late User _user;
   bool _isLoading = true;
   bool _isSaving = false;
-  bool _showPasswordDialog = false;
+  bool _showConfirmDialog = false;
 
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
   final _phoneController = TextEditingController();
-  final _passwordController = TextEditingController();
 
   late AnimationController _animationController;
   late Animation<double> _fadeAnimation;
@@ -70,16 +69,12 @@ class _UserProfilePageState extends State<UserProfilePage>
 
   Future<void> _saveUserData() async {
     if (!_formKey.currentState!.validate()) return;
-    setState(() => _showPasswordDialog = true);
+    setState(() => _showConfirmDialog = true);
   }
 
   Future<void> _handleConfirmUpdate() async {
-    if (_passwordController.text.isEmpty) return;
-
     try {
       setState(() => _isSaving = true);
-      await _userProfileService.verifyPassword(
-          _user.userId!, _passwordController.text);
 
       final updatedUser = User(
         userId: _user.userId,
@@ -89,22 +84,23 @@ class _UserProfilePageState extends State<UserProfilePage>
         imageUrl: _user.imageUrl,
       );
 
-      await _userProfileService.updateUser(
-        _user.userId!,
-        updatedUser,
-        _passwordController.text,
-      );
+      await _userProfileService.updateUser(_user.userId!, updatedUser);
 
       setState(() {
         _user = updatedUser;
         _isSaving = false;
-        _showPasswordDialog = false;
-        _passwordController.clear();
+        _showConfirmDialog = false;
       });
       _showSuccessMessage('Profile updated successfully');
     } catch (e) {
       setState(() => _isSaving = false);
-      _showErrorMessage('Failed to update profile: $e');
+      if (e.toString().contains('401')) {
+        _showErrorMessage('Unauthorized access: Please check your session.');
+        print('Unauthorized access attempt: 401');
+      } else {
+        _showErrorMessage('Failed to update profile: $e');
+        print('Error: $e');
+      }
     }
   }
 
@@ -125,11 +121,7 @@ class _UserProfilePageState extends State<UserProfilePage>
         imageUrl: imageUrl,
       );
 
-      await _userProfileService.updateUser(
-        _user.userId!,
-        updatedUser,
-        _passwordController.text,
-      );
+      await _userProfileService.updateUser(_user.userId!, updatedUser);
 
       setState(() {
         _user = updatedUser;
@@ -138,7 +130,13 @@ class _UserProfilePageState extends State<UserProfilePage>
       _showSuccessMessage('Profile picture updated successfully');
     } catch (e) {
       setState(() => _isSaving = false);
-      _showErrorMessage('Failed to upload profile picture: $e');
+      if (e.toString().contains('401')) {
+        _showErrorMessage('Unauthorized access: Please check your session.');
+        print('Unauthorized access attempt: 401');
+      } else {
+        _showErrorMessage('Failed to upload profile picture: $e');
+        print('Error: $e');
+      }
     }
   }
 
@@ -201,67 +199,92 @@ class _UserProfilePageState extends State<UserProfilePage>
             ),
           ),
         ),
-        if (_showPasswordDialog)
+        if (_showConfirmDialog)
           Container(
             color: Colors.black54,
             child: Center(
-              child: PremiumCard(
-                useGlassmorphism: true,
-                child: Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'Confirm Password',
-                        style: AppTheme.textTheme.titleLarge
-                            ?.copyWith(color: Colors.white),
-                      ),
-                      const SizedBox(height: 16),
-                      PremiumTextField(
-                        label: 'Password',
-                        controller: _passwordController,
-                        obscureText: true,
-                        validator: (value) =>
-                            value?.isEmpty ?? true ? 'Password required' : null,
-                      ),
-                      const SizedBox(height: 16),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          TextButton(
-                            onPressed: () {
-                              setState(() {
-                                _showPasswordDialog = false;
-                                _passwordController.clear();
-                              });
-                            },
-                            child: Text('Cancel',
-                                style: TextStyle(color: Colors.white)),
+                child: PremiumCard(
+                  useGlassmorphism: true,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 24.0),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        // Title
+                        Text(
+                          'Confirm Update',
+                          style: AppTheme.textTheme.titleLarge?.copyWith(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 22,
                           ),
-                          const SizedBox(width: 8),
-                          ElevatedButton(
-                            onPressed: _isSaving ? null : _handleConfirmUpdate,
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.white,
-                              foregroundColor: AppTheme.primaryColor,
+                        ),
+                        const SizedBox(height: 20),
+
+                        // Confirmation Message
+                        Text(
+                          'Are you sure you want to update your profile?',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: Colors.white.withOpacity(0.7),
+                            fontSize: 16,
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+
+                        // Action Buttons
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                          children: [
+                            // Cancel Button
+                            TextButton(
+                              onPressed: () {
+                                setState(() => _showConfirmDialog = false);
+                              },
+                              child: Text(
+                                'Cancel',
+                                style: TextStyle(
+                                  color: AppTheme.primaryColor,
+                                  fontSize: 16,
+                                ),
+                              ),
                             ),
-                            child: _isSaving
-                                ? const SizedBox(
-                                    width: 20,
-                                    height: 20,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                    ),
-                                  )
-                                : const Text('Confirm'),
-                          ),
-                        ],
-                      ),
-                    ],
+
+                            // Confirm Button
+                            ElevatedButton(
+                              onPressed: _isSaving ? null : _handleConfirmUpdate,
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppTheme.primaryColor,
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                elevation: _isSaving ? 0 : 5,
+                              ),
+                              child: _isSaving
+                                  ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                ),
+                              )
+                                  : const Text(
+                                'Confirm',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ),
+                )
             ),
           ),
       ],
@@ -386,7 +409,6 @@ class _UserProfilePageState extends State<UserProfilePage>
     _nameController.dispose();
     _emailController.dispose();
     _phoneController.dispose();
-    _passwordController.dispose();
     _animationController.dispose();
     super.dispose();
   }

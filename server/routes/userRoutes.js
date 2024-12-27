@@ -1,11 +1,14 @@
-// userRoutes.js
+const cors = require('cors');
 const express = require('express');
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs').promises;
 const { runQuery, getRows } = require('../database');
-const config = require('../config'); // Import the configuration
+const config = require('../config');
 const router = express.Router();
+
+// Enable CORS for all origins
+router.use(cors());
 
 // Configure multer with file size and type validation
 const storage = multer.diskStorage({
@@ -29,7 +32,7 @@ const fileFilter = (req, file, cb) => {
   if (allowedTypes.includes(file.mimetype)) {
     cb(null, true);
   } else {
-    cb(new Error('Invalid file type. Only JPEG, PNG and GIF are allowed.'), false);
+    cb(new Error('Invalid file type. Only JPEG, PNG, and GIF are allowed.'), false);
   }
 };
 
@@ -41,7 +44,7 @@ const upload = multer({
   fileFilter: fileFilter
 });
 
-// GET user by userId with detailed error handling
+// GET user by userId (public access)
 router.get('/users/:userId', async (req, res) => {
   const { userId } = req.params;
 
@@ -72,25 +75,16 @@ router.get('/users/:userId', async (req, res) => {
   }
 });
 
-// PUT to update user with password verification
+// PUT to update user (public access without auth)
 router.put('/users/:userId', async (req, res) => {
   const { userId } = req.params;
-  const { name, email, phone, imageUrl, password } = req.body;
+  const { name, email, phone, imageUrl } = req.body;
 
   if (isNaN(userId)) {
     return res.status(400).json({ message: 'Invalid user ID format' });
   }
 
   try {
-    // First verify the password
-    const verifyQuery = 'SELECT userId FROM users WHERE userId = ? AND password = ?';
-    const verifiedUser = await getRows(verifyQuery, [userId, password]);
-
-    if (verifiedUser.length === 0) {
-      return res.status(401).json({ message: 'Invalid password' });
-    }
-
-    // If password is verified, proceed with update
     const updateQuery = `
       UPDATE users
       SET name = ?,
@@ -107,7 +101,7 @@ router.put('/users/:userId', async (req, res) => {
     }
 
     // Fetch and return updated user data
-    const updatedUser = await getRows('SELECT * FROM users WHERE userId = ?', [userId]);
+    const updatedUser = await getRows('SELECT userId, name, email, phone, imageUrl, createdAt, updatedAt FROM users WHERE userId = ?', [userId]);
     res.status(200).json({
       message: 'User updated successfully',
       user: updatedUser[0]
@@ -121,27 +115,7 @@ router.put('/users/:userId', async (req, res) => {
   }
 });
 
-// POST to verify password
-router.post('/users/:userId/verify-password', async (req, res) => {
-  const { userId } = req.params;
-  const { password } = req.body;
-
-  try {
-    const verifyQuery = 'SELECT userId FROM users WHERE userId = ? AND password = ?';
-    const verifiedUser = await getRows(verifyQuery, [userId, password]);
-
-    if (verifiedUser.length === 0) {
-      return res.status(401).json({ message: 'Invalid password' });
-    }
-
-    res.status(200).json({ message: 'Password verified' });
-  } catch (err) {
-    console.error('Error verifying password:', err);
-    res.status(500).json({ message: 'Internal server error while verifying password' });
-  }
-});
-
-// POST to upload profile image with proper error handling
+// POST to upload profile image (public access without auth)
 router.post('/upload-profile-image', upload.single('file'), async (req, res) => {
   try {
     if (!req.file) {
@@ -149,7 +123,6 @@ router.post('/upload-profile-image', upload.single('file'), async (req, res) => 
     }
 
     const baseUrl = `http://${config.serverIP}:${config.port}/uploads/profiles/`;
-
     const imageUrl = `${baseUrl}/${req.file.filename}`;
 
     res.status(200).json({
@@ -165,5 +138,4 @@ router.post('/upload-profile-image', upload.single('file'), async (req, res) => 
   }
 });
 
-// Export the router
 module.exports = router;
