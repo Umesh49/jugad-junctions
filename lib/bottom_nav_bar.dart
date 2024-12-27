@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:jugad_junction/bookings_and_scheduling/booking_payment_page.dart';
 import 'package:jugad_junction/home_page.dart';
-import 'package:jugad_junction/payments_and_orders/booking_payment_page.dart';
 import 'package:jugad_junction/theme/theme.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
