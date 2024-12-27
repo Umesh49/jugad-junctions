@@ -168,7 +168,7 @@ class _CategoryPageState extends State<CategoryPage> {
                                       const SizedBox(
                                           height: AppTheme.smallSpacing),
                                       Text(
-                                        '\$${service.price.toStringAsFixed(2)}',
+                                        '₹${service.price.toStringAsFixed(2)}', // Using ₹ symbol
                                         style: AppTheme.textTheme.titleSmall
                                             ?.copyWith(
                                           color: AppTheme.accentColor,
