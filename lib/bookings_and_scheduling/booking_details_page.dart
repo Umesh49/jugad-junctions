@@ -35,16 +35,22 @@ class _BookingDetailsPageState extends State<BookingDetailsPage> {
 
   Future<Map<String, dynamic>> _fetchAllDetails() async {
     try {
-      final responses = await Future.wait([
-        fetchBookingDetails(widget.bookingId, widget.userId),
-        fetchPaymentDetails(widget.bookingId, widget.userId),
-        fetchProviderDetails(widget.bookingId, widget.userId),
-      ]);
+      // Fetch booking details first
+      final bookingResponse =
+          await fetchBookingDetails(widget.bookingId, widget.userId);
+
+      // Fetch payment details after booking details
+      final paymentResponse =
+          await fetchPaymentDetails(widget.bookingId, widget.userId);
+
+      // Fetch provider details after payment details
+      final providerResponse =
+          await fetchProviderDetails(widget.bookingId, widget.userId);
 
       return {
-        'booking': responses[0] as Booking,
-        'payment': responses[1] as Payment,
-        'provider': responses[2] as ServiceProvider,
+        'booking': bookingResponse,
+        'payment': paymentResponse,
+        'provider': providerResponse,
       };
     } catch (e) {
       throw Exception('Failed to load booking details: $e');
@@ -298,7 +304,7 @@ class _BookingDetailsPageState extends State<BookingDetailsPage> {
                     _buildDetailItem(
                       label: 'Payment Date',
                       value: DateFormat('MMM dd, yyyy HH:mm')
-                          .format(payment.paymentDate as DateTime),
+                          .format(payment.paymentDate),
                       icon: Icons.event,
                     ),
                   ],
