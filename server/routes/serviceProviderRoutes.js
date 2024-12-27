@@ -24,8 +24,10 @@ router.get('/service_providers', async (req, res) => {
              sp.price,
              sp.experience,
              sp.reviews,
-             AVG(rr.rating) AS averageRating,
-             COUNT(DISTINCT rr.reviewId) AS reviewCount,
+             sp.averageRating,
+             sp.reviewCount,
+             -- AVG(rr.rating) AS averageRating,
+             -- COUNT(DISTINCT rr.reviewId) AS reviewCount,
              sp.createdAt
       FROM serviceProviders sp
       LEFT JOIN ratingReviews rr ON sp.providerId = rr.providerId

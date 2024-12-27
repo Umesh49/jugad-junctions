@@ -6,7 +6,6 @@ class Schedule {
       slots; // 12 slots representing availability from 9 AM to 9 PM
   final DateTime? createdAt;
 
-  // Constructor to initialize Schedule
   Schedule({
     this.scheduleId,
     required this.providerId,
