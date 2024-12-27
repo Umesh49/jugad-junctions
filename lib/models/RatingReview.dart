@@ -18,27 +18,45 @@ class RatingReview {
   });
 
   factory RatingReview.fromJson(Map<String, dynamic> json) {
-    return RatingReview(
-      reviewId: json['reviewId'],
-      bookingId: json['bookingId'],
-      providerId: json['providerId'],
-      userId: json['userId'],
-      rating: json['rating'].toDouble(),
-      reviewText: json['reviewText'],
-      createdAt:
-          json['createdAt'] != null ? DateTime.parse(json['createdAt']) : null,
-    );
+    try {
+      return RatingReview(
+        reviewId: json['reviewId'] as int?,
+        bookingId: json['bookingId'] as int? ?? 0,
+        providerId: json['providerId'] as int? ?? 0,
+        userId: json['userId'] as int? ?? 0,
+        rating: _parseDouble(json['rating']) ?? 0.0,
+        reviewText: json['reviewText'] as String?,
+        createdAt: json['createdAt'] != null
+            ? DateTime.tryParse(json['createdAt'])
+            : null,
+      );
+    } catch (e, stack) {
+      print('Error parsing RatingReview: $e\n$stack');
+      // Return a default review instead of throwing
+      return RatingReview(
+        bookingId: 0,
+        providerId: 0,
+        userId: 0,
+        rating: 0.0,
+      );
+    }
   }
 
-  Map<String, dynamic> toJson() {
-    return {
-      'reviewId': reviewId,
-      'bookingId': bookingId,
-      'providerId': providerId,
-      'userId': userId,
-      'rating': rating,
-      'reviewText': reviewText,
-      'createdAt': createdAt?.toIso8601String(),
-    };
+  static double? _parseDouble(dynamic value) {
+    if (value == null) return 0.0;
+    if (value is double) return value;
+    if (value is int) return value.toDouble();
+    if (value is String) return double.tryParse(value) ?? 0.0;
+    return 0.0;
   }
+
+  Map<String, dynamic> toJson() => {
+        'reviewId': reviewId,
+        'bookingId': bookingId,
+        'providerId': providerId,
+        'userId': userId,
+        'rating': rating,
+        'reviewText': reviewText,
+        'createdAt': createdAt?.toIso8601String(),
+      };
 }

@@ -1,5 +1,5 @@
 import 'RatingReview.dart';
-import 'Schedule.dart'; // Import the Schedule class
+import 'Schedule.dart';
 
 class ServiceProvider {
   final int? providerId;
@@ -16,10 +16,9 @@ class ServiceProvider {
   final DateTime? createdAt;
   late final double? averageRating;
   late final int? reviewCount;
-  late final List<RatingReview> recentReviews; // Added field for recent reviews
-  late final List<String>
-      recentWorks; // Added field for past works (photo URLs)
-  late final List<Schedule> schedules; // A list of schedules for this provider
+  late final List<RatingReview> recentReviews;
+  late final List<String> recentWorks;
+  late final List<Schedule> schedules;
 
   ServiceProvider({
     this.providerId,
@@ -36,15 +35,15 @@ class ServiceProvider {
     this.createdAt,
     this.averageRating,
     this.reviewCount,
-    this.recentReviews = const [], // Default empty list for reviews
-    this.recentWorks = const [], // Default empty list for works
-    this.schedules = const [], // Default empty list for schedules
+    this.recentReviews = const [],
+    this.recentWorks = const [],
+    this.schedules = const [],
   });
 
   factory ServiceProvider.fromJson(Map<String, dynamic> json) {
     try {
       return ServiceProvider(
-        providerId: json['providerId'],
+        providerId: json['providerId'] as int?,
         name: json['name'] ?? '',
         phone: json['phone'],
         email: json['email'],
@@ -52,14 +51,14 @@ class ServiceProvider {
         profileImage: json['profileImage'],
         rating: _parseDouble(json['rating']),
         price: _parseDouble(json['price']),
-        experience: json['experience'],
-        reviews: json['reviews'],
-        serviceId: json['serviceId'],
+        experience: json['experience'] as int?,
+        reviews: json['reviews'] as int?,
+        serviceId: json['serviceId'] as int? ?? 0,
         createdAt: json['createdAt'] != null
-            ? DateTime.parse(json['createdAt'])
+            ? DateTime.tryParse(json['createdAt'])
             : null,
         averageRating: _parseDouble(json['averageRating']),
-        reviewCount: json['reviewCount'],
+        reviewCount: json['reviewCount'] as int?,
         recentReviews: (json['recentReviews'] as List? ?? [])
             .map((review) => RatingReview.fromJson(review))
             .toList(),
@@ -112,19 +111,18 @@ class ServiceProvider {
   String get reviewsText =>
       '${reviewCount ?? 0} ${reviewCount == 1 ? 'Review' : 'Reviews'}';
 
-  // Get availability for a given day (from 9 AM to 9 PM)
   String getAvailability(DateTime date) {
     final schedule = schedules.firstWhere(
       (schedule) => schedule.availableDate.isAtSameMomentAs(date),
-      orElse: () => Schedule.initialize(providerId!, date),
+      orElse: () => Schedule.initialize(providerId ?? 0, date),
     );
 
     if (schedule.slots.every((slot) => slot)) {
-      return 'Not Available'; // All slots are booked
+      return 'Not Available';
     } else {
       final availableSlots = schedule.getAvailableSlots();
       if (availableSlots.isEmpty) {
-        return 'No available slots'; // No available slots left
+        return 'No available slots';
       } else {
         return 'Available slots: ${availableSlots.map((index) => '${9 + index} AM').join(', ')}';
       }

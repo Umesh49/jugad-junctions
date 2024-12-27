@@ -32,17 +32,17 @@ class Service {
   factory Service.fromJson(Map<String, dynamic> json) {
     return Service(
       serviceId: json['serviceId'] as int?,
-      categoryId: json['categoryId'] as int,
-      name: json['name'] as String,
+      categoryId: json['categoryId'] as int? ?? 0,
+      name: json['name'] as String? ?? '',
       description: json['description'] as String?,
       longDescription: json['longDescription'] as String?,
       price: json['price'] is int
           ? (json['price'] as int).toDouble()
-          : json['price'] as double,
+          : (json['price'] as double? ?? 0.0),
       imageUrl: json['imageUrl'] as String?,
       duration: json['duration'] as int?,
       createdAt: json['createdAt'] != null
-          ? DateTime.parse(json['createdAt'] as String)
+          ? DateTime.tryParse(json['createdAt'] as String) ?? DateTime.now()
           : null,
       features: json['features'] is List
           ? List<String>.from(json['features'] as List)
@@ -52,7 +52,7 @@ class Service {
           .toList(),
       rating: json['rating'] is int
           ? (json['rating'] as int).toDouble()
-          : json['rating'] as double,
+          : (json['rating'] as double? ?? 0.0),
     );
   }
 
