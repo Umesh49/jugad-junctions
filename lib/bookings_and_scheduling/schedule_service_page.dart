@@ -113,7 +113,7 @@ class _ScheduleServicePageState extends State<ScheduleServicePage> {
     }
   }
 
-  Future<void> _createBooking() async {
+  Future<void> _createSchedule() async {
     print('Debug values:');
     print('Selected Address ID: $selectedAddressId');
     print('Selected Time: $selectedTime');
@@ -158,8 +158,8 @@ class _ScheduleServicePageState extends State<ScheduleServicePage> {
         }),
       );
 
-      print('Booking response status: ${response.statusCode}');
-      print('Booking response body: ${response.body}');
+      print('Schedule response status: ${response.statusCode}');
+      print('Schedule response body: ${response.body}');
 
       if (response.statusCode == 200) {
         final responseData = json.decode(response.body);
@@ -194,10 +194,10 @@ class _ScheduleServicePageState extends State<ScheduleServicePage> {
         }
       } else {
         final errorData = json.decode(response.body);
-        throw Exception(errorData['message'] ?? 'Failed to create booking');
+        throw Exception(errorData['message'] ?? 'Failed to create schedule');
       }
     } catch (e) {
-      _showErrorSnackBar('Error creating booking: ${e.toString()}');
+      _showErrorSnackBar('Error creating schedule: ${e.toString()}');
     }
   }
 
@@ -264,7 +264,7 @@ class _ScheduleServicePageState extends State<ScheduleServicePage> {
                   scheduleId != null &&
                   !isLoading)
               ? () {
-                  _createBooking();
+                  _createSchedule();
                 }
               : () {}, // Provide an empty function if the condition is not met
         ),
