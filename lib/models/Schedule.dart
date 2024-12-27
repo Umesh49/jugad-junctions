@@ -2,8 +2,7 @@ class Schedule {
   final int? scheduleId;
   final int providerId;
   final DateTime availableDate;
-  final List<bool>
-      slots; // 12 slots representing availability from 9 AM to 9 PM
+  final List<bool> slots;
   final DateTime? createdAt;
 
   Schedule({
@@ -14,17 +13,15 @@ class Schedule {
     this.createdAt,
   });
 
-  // Factory method to initialize the schedule with all slots unavailable
   factory Schedule.initialize(int providerId, DateTime date) {
     return Schedule(
       providerId: providerId,
       availableDate: date,
-      slots: List<bool>.filled(12, false), // All slots initially unavailable
+      slots: List<bool>.filled(12, false),
       createdAt: DateTime.now(),
     );
   }
 
-  // Book a specific slot (by index)
   void bookSlot(int slotIndex) {
     if (slotIndex < 0 || slotIndex >= slots.length) {
       throw Exception("Invalid slot index. Valid range: 0-11.");
@@ -35,35 +32,46 @@ class Schedule {
     slots[slotIndex] = true;
   }
 
-  // Get all available slots (those that are false)
   List<int> getAvailableSlots() {
     return List.generate(slots.length, (index) => index)
-        .where((index) => !slots[index]) // Collect unbooked slots
+        .where((index) => !slots[index])
         .toList();
   }
 
   factory Schedule.fromJson(Map<String, dynamic> json) {
-    return Schedule(
-      scheduleId: json['scheduleId'],
-      providerId: json['providerId'],
-      availableDate: DateTime.parse(json['availableDate']),
-      slots: (json['slots'] as List).map((slot) {
-        return slot.toString().toLowerCase() ==
-            'true'; // Convert "true"/"false" to boolean
-      }).toList(),
-      createdAt:
-          json['createdAt'] != null ? DateTime.parse(json['createdAt']) : null,
-    );
+    try {
+      List<bool> parseSlots(dynamic slotsData) {
+        if (slotsData is List) {
+          return slotsData.map((slot) {
+            if (slot is bool) return slot;
+            return slot.toString().toLowerCase() == 'true';
+          }).toList();
+        }
+        return List<bool>.filled(12, false);
+      }
+
+      return Schedule(
+        scheduleId: json['scheduleId'] as int?,
+        providerId: json['providerId'] as int? ?? 0,
+        availableDate: DateTime.parse(json['availableDate'].toString()),
+        slots: parseSlots(json['slots']),
+        createdAt: json['createdAt'] != null
+            ? DateTime.parse(json['createdAt'].toString())
+            : null,
+      );
+    } catch (e) {
+      print('Error parsing Schedule: $e');
+      return Schedule.initialize(0, DateTime.now());
+    }
   }
 
-  // Convert Schedule instance to JSON map
   Map<String, dynamic> toJson() {
     return {
       'scheduleId': scheduleId,
       'providerId': providerId,
       'availableDate': availableDate.toIso8601String(),
       'slots': slots,
-      'createdAt': createdAt?.toIso8601String(), // Handle null safely
+      'createdAt': createdAt?.toIso8601String(),
     };
   }
 }

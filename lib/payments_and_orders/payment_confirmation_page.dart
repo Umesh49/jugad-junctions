@@ -2,8 +2,6 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
-import 'package:jugad_junction/payments_and_orders/payment_failure.dart';
-import 'package:jugad_junction/payments_and_orders/payment_success.dart';
 import 'package:razorpay_flutter/razorpay_flutter.dart';
 
 import '../components/premium_button.dart';
@@ -11,7 +9,10 @@ import '../components/premium_card.dart';
 import '../config.dart';
 import '../models/Service.dart';
 import '../models/ServiceProvider.dart';
+import '../models/User.dart';
 import '../theme/theme.dart';
+import 'payment_failure.dart';
+import 'payment_success.dart';
 
 class PaymentConfirmationPage extends StatefulWidget {
   final int serviceId;
@@ -19,6 +20,8 @@ class PaymentConfirmationPage extends StatefulWidget {
   final int providerId;
   final String date;
   final String time;
+  final int scheduleId;
+  final int addressId;
 
   const PaymentConfirmationPage({
     Key? key,
@@ -27,6 +30,8 @@ class PaymentConfirmationPage extends StatefulWidget {
     required this.providerId,
     required this.date,
     required this.time,
+    required this.scheduleId,
+    required this.addressId,
   }) : super(key: key);
 
   @override
@@ -37,57 +42,45 @@ class PaymentConfirmationPage extends StatefulWidget {
 class _PaymentConfirmationPageState extends State<PaymentConfirmationPage> {
   late Future<Map<String, dynamic>> paymentDetailsFuture;
   late Razorpay _razorpay;
-  int? _bookingId;
   bool _isProcessing = false;
+  int? _bookingId;
+  late Future<User> userDetails;
 
   @override
   void initState() {
     super.initState();
     paymentDetailsFuture = _fetchPaymentDetails();
     _initializeRazorpay();
+    userDetails = _fetchUserDetails(widget.userId);
   }
 
   void _initializeRazorpay() {
     _razorpay = Razorpay();
     _razorpay.on(Razorpay.EVENT_PAYMENT_SUCCESS, _handlePaymentSuccess);
     _razorpay.on(Razorpay.EVENT_PAYMENT_ERROR, _handlePaymentError);
-    _razorpay.on(Razorpay.EVENT_EXTERNAL_WALLET, _handleExternalWallet);
   }
 
-  void _handleExternalWallet(ExternalWalletResponse response) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-          content: Text("External Wallet Selected: ${response.walletName}")),
-    );
+  @override
+  void dispose() {
+    _razorpay.clear();
+    super.dispose();
   }
 
   Future<Map<String, dynamic>> _fetchPaymentDetails() async {
     try {
-      final serviceResponse = await http.get(
-        Uri.parse('${Config.apiUrl}/services/${widget.serviceId}'),
-      );
-      final serviceData = json.decode(serviceResponse.body);
-      final service = Service.fromJson(serviceData);
-
-      final providerResponse = await http.get(
-        Uri.parse('${Config.apiUrl}/service_providers/${widget.providerId}'),
-      );
-      final providerData = json.decode(providerResponse.body);
-      final serviceProvider = ServiceProvider.fromJson(providerData);
-
-      // Calculate payment breakdown
-      final basePrice = serviceProvider.price;
-      final travellingExp = 100;
-      final platformCharge = basePrice! * 0.1;
+      final service = await _fetchService(widget.serviceId);
+      final provider = await _fetchProvider(widget.providerId);
+      final travellingExp = 100.0;
+      final platformCharge = (provider.price ?? 0.0) * 0.1;
       final otherCharges = 25.0;
       final totalAmount =
-          basePrice + travellingExp + platformCharge + otherCharges;
+          provider.price! + travellingExp + platformCharge + otherCharges;
 
       return {
         'service': service,
-        'provider': serviceProvider,
+        'provider': provider,
         'paymentBreakdown': {
-          'basePrice': basePrice,
+          'basePrice': provider.price,
           'travellingExp': travellingExp,
           'platformCharge': platformCharge,
           'otherCharges': otherCharges,
@@ -95,81 +88,38 @@ class _PaymentConfirmationPageState extends State<PaymentConfirmationPage> {
         },
       };
     } catch (e) {
-      print("Error: $e");
-      throw Exception('Failed to load payment details');
+      debugPrint('Error fetching payment details: $e');
+      throw Exception('Error fetching payment details');
     }
   }
 
-  Future<void> _handlePaymentSuccess(PaymentSuccessResponse response) async {
-    if (_isProcessing) return;
-    setState(() => _isProcessing = true);
+  Future<Service> _fetchService(int serviceId) async {
+    final response =
+        await http.get(Uri.parse('${Config.apiUrl}/services/$serviceId'));
 
-    try {
-      final paymentDetails = await paymentDetailsFuture;
-
-      final totalAmount = paymentDetails['paymentBreakdown']['totalAmount'];
-      if (totalAmount == null || totalAmount <= 0) {
-        throw Exception("Invalid payment amount");
-      }
-
-      // Create booking first
-      final bookingData = await _createBooking(totalAmount);
-      _bookingId = bookingData['id'];
-
-      // Create payment record
-      final paymentData =
-          await _createPayment(totalAmount, response.paymentId!);
-
-      // Navigate to success page
-      if (!mounted) return;
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (context) => PaymentSuccessPage(
-            userId: widget.userId,
-            amount: totalAmount,
-            bookingId: _bookingId!,
-            paymentId: paymentData['paymentId'],
-            serviceId: widget.serviceId,
-            providerId: widget.providerId,
-            paymentDate: DateTime.now().toIso8601String(),
-            status: 'completed',
-            paymentMethod: 'Razorpay',
-            transactionId: response.paymentId!,
-          ),
-        ),
-      );
-    } catch (e) {
-      if (!mounted) return;
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (context) => PaymentFailurePage(
-            userId: widget.userId,
-            errorMessage:
-                "Payment processed but booking failed: ${e.toString()}",
-            paymentId: response.paymentId,
-          ),
-        ),
-      );
-    } finally {
-      setState(() => _isProcessing = false);
+    if (response.statusCode != 200) {
+      throw Exception('Failed to fetch service details');
     }
+
+    // Parse the response body and return the Service model
+    final data = json.decode(response.body);
+    return Service.fromJson(data['data']);
   }
 
-  void _handlePaymentError(PaymentFailureResponse response) {
-    final failureId = 'FAIL-${DateTime.now().millisecondsSinceEpoch}';
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(
-        builder: (context) => PaymentFailurePage(
-          userId: widget.userId,
-          errorMessage: response.message ?? 'Payment failed',
-          isCancelled: response.code == Razorpay.PAYMENT_CANCELLED,
-          paymentId: failureId, // Custom generated ID
-        ),
-      ),
-    );
+  Future<ServiceProvider> _fetchProvider(int providerId) async {
+    final response = await http
+        .get(Uri.parse('${Config.apiUrl}/service_providers/$providerId'));
+    if (response.statusCode != 200)
+      throw Exception('Failed to fetch provider details');
+    return ServiceProvider.fromJson(json.decode(response.body));
+  }
+
+  Future<User> _fetchUserDetails(int userId) async {
+    final response =
+        await http.get(Uri.parse('${Config.apiUrl}/users/$userId'));
+    if (response.statusCode != 200)
+      throw Exception('Failed to fetch user details');
+    return User.fromJson(json.decode(response.body));
   }
 
   Future<Map<String, dynamic>> _createBooking(double totalAmount) async {
@@ -187,11 +137,9 @@ class _PaymentConfirmationPageState extends State<PaymentConfirmationPage> {
       }),
     );
 
-    if (response.statusCode != 201) {
-      throw Exception('Failed to create booking: ${response.body}');
-    }
-
-    return json.decode(response.body);
+    if (response.statusCode != 201) throw Exception('Failed to create booking');
+    final bookingData = json.decode(response.body);
+    return {'id': bookingData['id'] ?? 0};
   }
 
   Future<Map<String, dynamic>> _createPayment(
@@ -200,7 +148,7 @@ class _PaymentConfirmationPageState extends State<PaymentConfirmationPage> {
       Uri.parse('${Config.apiUrl}/payments'),
       headers: {"Content-Type": "application/json"},
       body: json.encode({
-        "bookingId": _bookingId,
+        "bookingId": _bookingId ?? 0,
         "userId": widget.userId,
         "serviceId": widget.serviceId,
         "providerId": widget.providerId,
@@ -212,11 +160,69 @@ class _PaymentConfirmationPageState extends State<PaymentConfirmationPage> {
       }),
     );
 
-    if (response.statusCode != 201) {
-      throw Exception('Failed to create payment record: ${response.body}');
-    }
+    if (response.statusCode != 201)
+      throw Exception('Failed to create payment record');
+    final paymentData = json.decode(response.body);
+    return {'paymentId': paymentData['paymentId'] ?? 0};
+  }
 
-    return json.decode(response.body);
+  void _handlePaymentSuccess(PaymentSuccessResponse response) async {
+    if (_isProcessing) return;
+    setState(() {
+      _isProcessing = true;
+    });
+
+    try {
+      final paymentDetails = await paymentDetailsFuture;
+      final totalAmount = paymentDetails['paymentBreakdown']['totalAmount'];
+      final bookingData = await _createBooking(totalAmount);
+      _bookingId = bookingData['id'];
+
+      final paymentData =
+          await _createPayment(totalAmount, response.paymentId!);
+      if (!mounted) return;
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (context) => PaymentSuccessPage(
+            userId: widget.userId,
+            amount: totalAmount,
+            bookingId: _bookingId ?? 0,
+            paymentId: paymentData['paymentId'] ?? 0,
+            serviceId: widget.serviceId,
+            providerId: widget.providerId,
+            paymentDate: DateTime.now().toIso8601String(),
+            status: 'completed',
+            paymentMethod: 'Razorpay',
+            transactionId: response.paymentId!,
+          ),
+        ),
+      );
+    } catch (e) {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (context) => PaymentFailurePage(
+              userId: widget.userId, errorMessage: 'Payment failed: $e'),
+        ),
+      );
+    } finally {
+      setState(() {
+        _isProcessing = false;
+      });
+    }
+  }
+
+  void _handlePaymentError(PaymentFailureResponse response) {
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (context) => PaymentFailurePage(
+          userId: widget.userId,
+          errorMessage: response.message ?? 'Payment error',
+        ),
+      ),
+    );
   }
 
   void _startPayment(double amount) {
@@ -224,44 +230,13 @@ class _PaymentConfirmationPageState extends State<PaymentConfirmationPage> {
       'key': 'rzp_test_PaZObYgUzn4Dzw',
       'amount': (amount * 100).toInt(),
       'name': 'Jugad Junction',
-      'description': 'Service Booking',
-      'prefill': {'contact': '0000000000', 'email': 'test@example.com'},
-      'external': {
-        'wallets': ['paytm']
-      }
-    };
-    try {
-      _razorpay.open(options);
-    } catch (e) {
-      print("Error in _startPayment: $e");
-      _showErrorDialog("An error occurred while initializing the payment: $e");
-    }
-  }
-
-  void _showErrorDialog(String message) {
-    showDialog(
-      context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: Text("Payment Error"),
-          content: Text(message),
-          actions: <Widget>[
-            TextButton(
-              child: Text("OK"),
-              onPressed: () {
-                Navigator.of(context).pop();
-              },
-            ),
-          ],
-        );
+      'description': 'Service Booking Payment',
+      'prefill': {
+        'contact': '0000000000',
+        'email': 'accounts@jugad-junction.com',
       },
-    );
-  }
-
-  @override
-  void dispose() {
-    _razorpay.clear();
-    super.dispose();
+    };
+    _razorpay.open(options);
   }
 
   @override
@@ -297,9 +272,7 @@ class _PaymentConfirmationPageState extends State<PaymentConfirmationPage> {
                   SliverAppBar(
                     foregroundColor: Colors.white,
                     backgroundColor: Colors.transparent,
-                    title: Text(
-                      'Payment Confirmation',
-                    ),
+                    title: Text('Payment Confirmation'),
                     floating: true,
                   ),
                   SliverFillRemaining(
@@ -315,7 +288,7 @@ class _PaymentConfirmationPageState extends State<PaymentConfirmationPage> {
                           _buildBookingDetails(),
                           const SizedBox(height: AppTheme.mediumSpacing),
                           _buildPaymentDetails(paymentBreakdown),
-                          const SizedBox(height: AppTheme.largeSpacing),
+                          const SizedBox(height: AppTheme.mediumSpacing),
                           PremiumButton(
                             text: 'Confirm and Pay',
                             onPressed: () =>
@@ -399,6 +372,17 @@ class _PaymentConfirmationPageState extends State<PaymentConfirmationPage> {
             const SizedBox(height: AppTheme.smallSpacing),
             _buildDetailRow('Date', widget.date),
             _buildDetailRow('Time', widget.time),
+            const SizedBox(height: AppTheme.smallSpacing),
+            FutureBuilder<User>(
+              future: userDetails,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting)
+                  return CircularProgressIndicator();
+                if (snapshot.hasError) return Text('Error: ${snapshot.error}');
+                final user = snapshot.data!;
+                return _buildDetailRow('User Name', user.name);
+              },
+            ),
           ],
         ),
       ),
@@ -413,25 +397,23 @@ class _PaymentConfirmationPageState extends State<PaymentConfirmationPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Payment Details',
+              'Payment Breakdown',
               style: AppTheme.textTheme.titleLarge?.copyWith(
                 color: Colors.black87,
                 fontWeight: FontWeight.bold,
               ),
             ),
             const SizedBox(height: AppTheme.smallSpacing),
-            _buildPaymentRow(
-                'Base Price', paymentBreakdown['basePrice']?.toDouble() ?? 0.0),
-            _buildPaymentRow('Travelling Expenses',
-                paymentBreakdown['travellingExp']?.toDouble() ?? 0.0),
-            _buildPaymentRow('Platform Charge',
-                paymentBreakdown['platformCharge']?.toDouble() ?? 0.0),
-            _buildPaymentRow('Other Charges',
-                paymentBreakdown['otherCharges']?.toDouble() ?? 0.0),
-            const Divider(color: Colors.black26, thickness: 1),
-            _buildPaymentRow('Total Amount',
-                paymentBreakdown['totalAmount']?.toDouble() ?? 0.0,
-                isBold: true),
+            _buildDetailRow('Base Price', '\$${paymentBreakdown['basePrice']}'),
+            _buildDetailRow(
+                'Travelling Exp', '\$${paymentBreakdown['travellingExp']}'),
+            _buildDetailRow(
+                'Platform Charge', '\$${paymentBreakdown['platformCharge']}'),
+            _buildDetailRow(
+                'Other Charges', '\$${paymentBreakdown['otherCharges']}'),
+            const SizedBox(height: AppTheme.smallSpacing),
+            _buildDetailRow(
+                'Total Amount', '\$${paymentBreakdown['totalAmount']}'),
           ],
         ),
       ),
@@ -439,51 +421,18 @@ class _PaymentConfirmationPageState extends State<PaymentConfirmationPage> {
   }
 
   Widget _buildDetailRow(String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(
-            label,
-            style: AppTheme.textTheme.bodyMedium?.copyWith(
-              color: Colors.black54,
-            ),
-          ),
-          Text(
-            value,
-            style: AppTheme.textTheme.bodyMedium?.copyWith(
-              color: Colors.black87,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildPaymentRow(String label, double amount, {bool isBold = false}) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(
-            label,
-            style: AppTheme.textTheme.bodyMedium?.copyWith(
-              color: Colors.black54,
-              fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
-            ),
-          ),
-          Text(
-            '₹${amount.toStringAsFixed(2)}',
-            style: AppTheme.textTheme.bodyMedium?.copyWith(
-              color: Colors.black87,
-              fontWeight: isBold ? FontWeight.bold : FontWeight.w500,
-            ),
-          ),
-        ],
-      ),
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          label,
+          style: AppTheme.textTheme.bodyMedium?.copyWith(color: Colors.black),
+        ),
+        Text(
+          value,
+          style: AppTheme.textTheme.bodyMedium?.copyWith(color: Colors.black),
+        ),
+      ],
     );
   }
 }

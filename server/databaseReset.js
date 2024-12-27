@@ -95,17 +95,22 @@ const createTables = [
      );`,
 
     `CREATE TABLE bookings (
-      bookingId INTEGER PRIMARY KEY AUTOINCREMENT,
-      userId INTEGER NOT NULL,
-      serviceId INTEGER NOT NULL,
-      providerId INTEGER NOT NULL,
-      bookingDate DATETIME NOT NULL,
-      status TEXT NOT NULL CHECK(status IN ('pending', 'confirmed', 'completed', 'cancelled')),
-      totalPrice REAL NOT NULL,
-      createdAt DATETIME DEFAULT CURRENT_TIMESTAMP,
-      FOREIGN KEY (userId) REFERENCES users(userId),
-      FOREIGN KEY (serviceId) REFERENCES services(serviceId),
-      FOREIGN KEY (providerId) REFERENCES serviceProviders(providerId)
+       bookingId INTEGER PRIMARY KEY AUTOINCREMENT,
+       userId INTEGER NOT NULL,
+       providerId INTEGER NOT NULL,
+       serviceId INTEGER NOT NULL,
+       bookingDate TEXT NOT NULL,
+       totalPrice REAL NOT NULL,
+       status TEXT NOT NULL,
+       time TEXT,
+       addressId INTEGER,
+       scheduleId INTEGER,
+       createdAt DATETIME DEFAULT CURRENT_TIMESTAMP,
+       FOREIGN KEY (userId) REFERENCES users(userId),
+       FOREIGN KEY (providerId) REFERENCES serviceProviders(providerId),
+       FOREIGN KEY (serviceId) REFERENCES services(serviceId),
+       FOREIGN KEY (addressId) REFERENCES addresses(addressId),
+       FOREIGN KEY (scheduleId) REFERENCES schedules(scheduleId)
     );`,
 
     `CREATE TABLE payments (
@@ -118,6 +123,7 @@ const createTables = [
        paymentMethod TEXT NOT NULL,
        serviceId INTEGER,
        providerId INTEGER,
+       transactionId TEXT,
        FOREIGN KEY (bookingId) REFERENCES bookings(bookingId),
        FOREIGN KEY (userId) REFERENCES users(userId),
        FOREIGN KEY (serviceId) REFERENCES services(serviceId),

@@ -77,11 +77,13 @@ class _ScheduleServicePageState extends State<ScheduleServicePage> {
               .map((item) => Address.fromJson(item))
               .toList();
         });
+        print('Fetched addresses: $addresses');
       } else {
         _showErrorSnackBar('Failed to load addresses: ${response.statusCode}');
       }
     } catch (e) {
       _showErrorSnackBar('Error fetching addresses: $e');
+      print('Error fetching addresses: $e');
     }
   }
 
@@ -99,17 +101,20 @@ class _ScheduleServicePageState extends State<ScheduleServicePage> {
             scheduleId = schedule['scheduleId'];
             availableSchedules = List<bool>.from(schedule['slots']);
           });
+          print('Fetched schedules: $availableSchedules');
         } else {
           setState(() {
             scheduleId = null;
             availableSchedules = List.filled(12, false);
           });
+          print('No available schedules found.');
         }
       } else {
         throw Exception('Failed to load schedules');
       }
     } catch (e) {
       _showErrorSnackBar('Error fetching schedules: $e');
+      print('Error fetching schedules: $e');
     }
   }
 
@@ -174,6 +179,8 @@ class _ScheduleServicePageState extends State<ScheduleServicePage> {
 
         // Ensure data passed to the PaymentConfirmationPage is non-null
         if (selectedAddressId != null && scheduleId != null) {
+          print('Navigating to PaymentConfirmationPage with values: '
+              'AddressId: $selectedAddressId, ScheduleId: $scheduleId');
           Navigator.push(
             context,
             MaterialPageRoute(
@@ -183,9 +190,8 @@ class _ScheduleServicePageState extends State<ScheduleServicePage> {
                 providerId: widget.providerId,
                 date: _formatDate(selectedDate),
                 time: selectedTime!.format(context),
-                addressId:
-                    selectedAddressId!, // Make sure this is passed correctly
-                scheduleId: scheduleId!, // Make sure this is passed correctly
+                addressId: selectedAddressId!,
+                scheduleId: scheduleId!,
               ),
             ),
           );
@@ -198,6 +204,7 @@ class _ScheduleServicePageState extends State<ScheduleServicePage> {
       }
     } catch (e) {
       _showErrorSnackBar('Error creating schedule: ${e.toString()}');
+      print('Error creating schedule: ${e.toString()}');
     }
   }
 
@@ -374,6 +381,7 @@ class _ScheduleServicePageState extends State<ScheduleServicePage> {
                   onChanged: (value) {
                     setState(() {
                       selectedAddressId = value;
+                      print('Selected Address ID: $selectedAddressId');
                     });
                   },
                   decoration: const InputDecoration(
@@ -428,6 +436,7 @@ class _ScheduleServicePageState extends State<ScheduleServicePage> {
                 setState(() {
                   selectedDate = picked;
                 });
+                print('Selected Date: $selectedDate');
                 await _fetchAvailableSchedules(); // Fetch new schedules
               }
             },
