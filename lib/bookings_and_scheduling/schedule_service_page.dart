@@ -113,63 +113,6 @@ class _ScheduleServicePageState extends State<ScheduleServicePage> {
     }
   }
 
-  Widget _buildTimeSlotButton(int index) {
-    final isBooked = availableSchedules[index];
-    final isSelected = selectedTime?.hour == index + 9;
-    final isAvailable = !isBooked;
-
-    return GestureDetector(
-      onTap: !isAvailable
-          ? null
-          : () {
-              setState(() {
-                selectedTime = TimeOfDay(hour: index + 9, minute: 0);
-              });
-            },
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 15),
-        margin: const EdgeInsets.only(bottom: 10),
-        decoration: BoxDecoration(
-          color: !isAvailable
-              ? Colors.red.shade400 // Booked slot
-              : isSelected
-                  ? Colors.blue.shade600 // Selected slot
-                  : Colors.green.shade400, // Available slot
-          borderRadius: BorderRadius.circular(10),
-          border: isSelected ? Border.all(color: Colors.white, width: 2) : null,
-        ),
-        child: Text(
-          "${index + 9}:00",
-          style: AppTheme.textTheme.bodyMedium?.copyWith(
-            color: Colors.white,
-            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildTimePicker() {
-    return PremiumCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Select Time Slot',
-              style: AppTheme.textTheme.titleLarge
-                  ?.copyWith(color: Colors.black87)),
-          const SizedBox(height: AppTheme.smallSpacing),
-          availableSchedules.isNotEmpty
-              ? Wrap(
-                  spacing: 10,
-                  children:
-                      List.generate(12, (index) => _buildTimeSlotButton(index)),
-                )
-              : const Center(child: Text('No available time slots')),
-        ],
-      ),
-    );
-  }
-
   Future<void> _createBooking() async {
     print('Debug values:');
     print('Selected Address ID: $selectedAddressId');
@@ -290,7 +233,7 @@ class _ScheduleServicePageState extends State<ScheduleServicePage> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Booking Service',
+                                'Schedule Service',
                                 style: AppTheme.textTheme.headlineSmall
                                     ?.copyWith(
                                         color: Colors.white,
@@ -329,6 +272,81 @@ class _ScheduleServicePageState extends State<ScheduleServicePage> {
     );
   }
 
+  String _formatDate(DateTime date) {
+    return "${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}";
+  }
+
+  Widget _buildTimeSlotButton(int index) {
+    final isBooked = availableSchedules[index];
+    final isSelected = selectedTime?.hour == index + 9;
+    final isAvailable = !isBooked;
+
+    return GestureDetector(
+      onTap: !isAvailable
+          ? null
+          : () {
+              setState(() {
+                selectedTime = TimeOfDay(hour: index + 9, minute: 0);
+              });
+            },
+      child: Container(
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: !isAvailable
+              ? Colors.red.shade400 // Booked slot
+              : isSelected
+                  ? Colors.blue.shade600 // Selected slot
+                  : Colors.green.shade400, // Available slot
+          borderRadius: BorderRadius.circular(10),
+          border: isSelected ? Border.all(color: Colors.white, width: 2) : null,
+        ),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            "${index + 9}:00",
+            style: AppTheme.textTheme.bodyMedium?.copyWith(
+              color: Colors.white,
+              fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTimePicker() {
+    return PremiumCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Select Time Slot',
+            style:
+                AppTheme.textTheme.titleLarge?.copyWith(color: Colors.black87),
+          ),
+          const SizedBox(height: AppTheme.smallSpacing),
+          availableSchedules.isNotEmpty
+              ? GridView.builder(
+                  shrinkWrap: true,
+                  physics:
+                      const NeverScrollableScrollPhysics(), // Disable scrolling
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 3, // Three slots per row
+                    crossAxisSpacing: 5.0, // Space between columns
+                    mainAxisSpacing: 5.0, // Space between rows
+                    childAspectRatio: 2.5, // Adjust height-to-width ratio
+                  ),
+                  itemCount: availableSchedules.length,
+                  itemBuilder: (context, index) {
+                    return _buildTimeSlotButton(index);
+                  },
+                )
+              : const Center(child: Text('No available time slots')),
+        ],
+      ),
+    );
+  }
+
   Widget _buildAddressPicker() {
     return PremiumCard(
       child: addresses.isNotEmpty
@@ -342,18 +360,15 @@ class _ScheduleServicePageState extends State<ScheduleServicePage> {
                 ),
                 const SizedBox(height: AppTheme.smallSpacing),
                 DropdownButtonFormField<int?>(
-                  // Nullable int type
                   value: selectedAddressId,
                   items: [
                     const DropdownMenuItem<int?>(
-                        // Nullable value for address
-                        value: null,
-                        child: Text('Select an address')),
+                        value: null, child: Text('Select an address')),
                     ...addresses.map((address) {
                       return DropdownMenuItem<int?>(
-                          // Handle nullable addressId
-                          value: address.addressId,
-                          child: Text('${address.street}, ${address.city}'));
+                        value: address.addressId,
+                        child: Text('${address.street}, ${address.city}'),
+                      );
                     }).toList(),
                   ],
                   onChanged: (value) {
@@ -392,10 +407,6 @@ class _ScheduleServicePageState extends State<ScheduleServicePage> {
     );
   }
 
-  String _formatDate(DateTime date) {
-    return "${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}";
-  }
-
   Widget _buildDatePicker() {
     return PremiumCard(
       child: Column(
@@ -421,6 +432,7 @@ class _ScheduleServicePageState extends State<ScheduleServicePage> {
               }
             },
             child: Container(
+              width: double.infinity, // Full width
               padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 15),
               decoration: BoxDecoration(
                 color: Colors.blue.shade400,
