@@ -5,7 +5,6 @@ import 'package:http/http.dart' as http;
 import 'package:jugad_junction/payments_and_orders/payment_confirmation_page.dart';
 import 'package:jugad_junction/theme/theme.dart';
 import 'package:jugad_junction/user_section/address_page.dart';
-import 'package:lucide_icons/lucide_icons.dart';
 
 import '../components/premium_button.dart';
 import '../components/premium_card.dart';
@@ -35,9 +34,9 @@ class _ScheduleServicePageState extends State<ScheduleServicePage> {
   int? selectedAddressId;
   final _formKey = GlobalKey<FormState>();
 
-  List<dynamic> availableSchedules = [];
-  List<dynamic> providerBookings = [];
+  List<bool> availableSchedules = [];
   bool isLoading = false;
+  int? scheduleId;
 
   @override
   void initState() {
@@ -52,8 +51,7 @@ class _ScheduleServicePageState extends State<ScheduleServicePage> {
 
     await Future.wait([
       _fetchAvailableSchedules(),
-      _fetchProviderBookings(),
-      _fetchAddresses()
+      _fetchAddresses(),
     ]);
 
     setState(() {
@@ -63,45 +61,8 @@ class _ScheduleServicePageState extends State<ScheduleServicePage> {
 
   void _showErrorSnackBar(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: Colors.red,
-      ),
+      SnackBar(content: Text(message), backgroundColor: Colors.red),
     );
-  }
-
-  Future<void> _fetchAvailableSchedules() async {
-    try {
-      final response = await http.get(Uri.parse(
-          '${Config.apiUrl}/schedules?providerId=${widget.providerId}&date=${_formatDate(selectedDate)}'));
-
-      if (response.statusCode == 200) {
-        setState(() {
-          availableSchedules = json.decode(response.body);
-        });
-      } else {
-        throw Exception('Failed to load schedules');
-      }
-    } catch (e) {
-      print("Error fetching schedules: $e");
-    }
-  }
-
-  Future<void> _fetchProviderBookings() async {
-    try {
-      final response = await http.get(Uri.parse(
-          '${Config.apiUrl}/bookings?providerId=${widget.providerId}'));
-
-      if (response.statusCode == 200) {
-        setState(() {
-          providerBookings = json.decode(response.body);
-        });
-      } else {
-        throw Exception('Failed to load bookings');
-      }
-    } catch (e) {
-      print("Error fetching bookings: $e");
-    }
   }
 
   Future<void> _fetchAddresses() async {
@@ -124,49 +85,176 @@ class _ScheduleServicePageState extends State<ScheduleServicePage> {
     }
   }
 
+  Future<void> _fetchAvailableSchedules() async {
+    try {
+      final response = await http.get(Uri.parse(
+          '${Config.apiUrl}/schedules?providerId=${widget.providerId}&date=${_formatDate(selectedDate)}'));
+
+      if (response.statusCode == 200) {
+        final List<dynamic> data = json.decode(response.body);
+
+        if (data.isNotEmpty) {
+          final schedule = data[0];
+          setState(() {
+            scheduleId = schedule['scheduleId'];
+            availableSchedules = List<bool>.from(schedule['slots']);
+          });
+        } else {
+          setState(() {
+            scheduleId = null;
+            availableSchedules = List.filled(12, false);
+          });
+        }
+      } else {
+        throw Exception('Failed to load schedules');
+      }
+    } catch (e) {
+      _showErrorSnackBar('Error fetching schedules: $e');
+    }
+  }
+
+  Widget _buildTimeSlotButton(int index) {
+    final isBooked = availableSchedules[index];
+    final isSelected = selectedTime?.hour == index + 9;
+    final isAvailable = !isBooked;
+
+    return GestureDetector(
+      onTap: !isAvailable
+          ? null
+          : () {
+              setState(() {
+                selectedTime = TimeOfDay(hour: index + 9, minute: 0);
+              });
+            },
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 15),
+        margin: const EdgeInsets.only(bottom: 10),
+        decoration: BoxDecoration(
+          color: !isAvailable
+              ? Colors.red.shade400 // Booked slot
+              : isSelected
+                  ? Colors.blue.shade600 // Selected slot
+                  : Colors.green.shade400, // Available slot
+          borderRadius: BorderRadius.circular(10),
+          border: isSelected ? Border.all(color: Colors.white, width: 2) : null,
+        ),
+        child: Text(
+          "${index + 9}:00",
+          style: AppTheme.textTheme.bodyMedium?.copyWith(
+            color: Colors.white,
+            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTimePicker() {
+    return PremiumCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Select Time Slot',
+              style: AppTheme.textTheme.titleLarge
+                  ?.copyWith(color: Colors.black87)),
+          const SizedBox(height: AppTheme.smallSpacing),
+          availableSchedules.isNotEmpty
+              ? Wrap(
+                  spacing: 10,
+                  children:
+                      List.generate(12, (index) => _buildTimeSlotButton(index)),
+                )
+              : const Center(child: Text('No available time slots')),
+        ],
+      ),
+    );
+  }
+
   Future<void> _createBooking() async {
+    print('Debug values:');
+    print('Selected Address ID: $selectedAddressId');
+    print('Selected Time: $selectedTime');
+    print('Schedule ID: $scheduleId');
+    print('Selected Date: $selectedDate');
+
     if (selectedAddressId == null) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Please select an address to proceed.')));
+      _showErrorSnackBar('Please select an address');
+      return;
+    }
+
+    if (selectedTime == null) {
+      _showErrorSnackBar('Please select a time slot');
+      return;
+    }
+
+    if (scheduleId == null) {
+      _showErrorSnackBar('No schedule available for selected date');
+      return;
+    }
+
+    final slotIndex = selectedTime!.hour - 9;
+
+    if (slotIndex < 0 || slotIndex >= availableSchedules.length) {
+      _showErrorSnackBar('Invalid time slot selected');
+      return;
+    }
+
+    if (availableSchedules[slotIndex]) {
+      _showErrorSnackBar(
+          'This time slot is already booked. Please select another slot.');
       return;
     }
 
     try {
       final response = await http.post(
-        Uri.parse('${Config.apiUrl}/bookings'),
+        Uri.parse('${Config.apiUrl}/book-slot'),
         headers: {'Content-Type': 'application/json'},
         body: json.encode({
-          'userId': widget.userId,
-          'serviceId': widget.serviceId,
-          'providerId': widget.providerId,
-          'addressId': selectedAddressId,
-          'bookingDate':
-              "${_formatDate(selectedDate)} ${selectedTime!.format(context)}",
-          'status': 'confirmed',
-          'totalPrice': 1000,
+          'scheduleId': scheduleId,
+          'slotIndex': slotIndex,
         }),
       );
 
-      if (response.statusCode == 201) {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => PaymentConfirmationPage(
-              serviceId: widget.serviceId,
-              userId: widget.userId,
-              providerId: widget.providerId,
-              date: _formatDate(selectedDate),
-              time: selectedTime!.format(context),
+      print('Booking response status: ${response.statusCode}');
+      print('Booking response body: ${response.body}');
+
+      if (response.statusCode == 200) {
+        final responseData = json.decode(response.body);
+
+        // Handle null values and update slots safely
+        final updatedSlots = responseData['updatedSlots'];
+        if (updatedSlots != null) {
+          setState(() {
+            availableSchedules = List<bool>.from(updatedSlots);
+          });
+        }
+
+        // Ensure data passed to the PaymentConfirmationPage is non-null
+        if (selectedAddressId != null && scheduleId != null) {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => PaymentConfirmationPage(
+                serviceId: widget.serviceId,
+                userId: widget.userId,
+                providerId: widget.providerId,
+                date: _formatDate(selectedDate),
+                time: selectedTime!.format(context),
+                addressId:
+                    selectedAddressId!, // Make sure this is passed correctly
+                scheduleId: scheduleId!, // Make sure this is passed correctly
+              ),
             ),
-          ),
-        );
+          );
+        } else {
+          _showErrorSnackBar('Error: Missing address or schedule details.');
+        }
       } else {
-        throw Exception('Failed to create booking');
+        final errorData = json.decode(response.body);
+        throw Exception(errorData['message'] ?? 'Failed to create booking');
       }
     } catch (e) {
-      print("Error creating booking: $e");
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Failed to create booking. Please try again.')));
+      _showErrorSnackBar('Error creating booking: ${e.toString()}');
     }
   }
 
@@ -193,7 +281,7 @@ class _ScheduleServicePageState extends State<ScheduleServicePage> {
               ),
               SliverToBoxAdapter(
                 child: isLoading
-                    ? Center(child: CircularProgressIndicator())
+                    ? const Center(child: CircularProgressIndicator())
                     : SingleChildScrollView(
                         padding: const EdgeInsets.all(AppTheme.mediumSpacing),
                         child: Form(
@@ -225,15 +313,17 @@ class _ScheduleServicePageState extends State<ScheduleServicePage> {
       ),
       bottomNavigationBar: Container(
         padding: const EdgeInsets.all(16.0),
-        color: Color(0xFF2563EB),
+        color: const Color(0xFF2563EB),
         child: PremiumButton(
           text: 'Proceed to Payment',
-          onPressed: selectedTime != null && selectedAddressId != null
-              ? _createBooking
-              : () {
-                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                      content: Text("Please select time and address.")));
-                },
+          onPressed: (selectedTime != null &&
+                  selectedAddressId != null &&
+                  scheduleId != null &&
+                  !isLoading)
+              ? () {
+                  _createBooking();
+                }
+              : () {}, // Provide an empty function if the condition is not met
         ),
       ),
     );
@@ -252,12 +342,16 @@ class _ScheduleServicePageState extends State<ScheduleServicePage> {
                 ),
                 const SizedBox(height: AppTheme.smallSpacing),
                 DropdownButtonFormField<int?>(
+                  // Nullable int type
                   value: selectedAddressId,
                   items: [
-                    DropdownMenuItem<int?>(
-                        value: null, child: Text('Select an address')),
+                    const DropdownMenuItem<int?>(
+                        // Nullable value for address
+                        value: null,
+                        child: Text('Select an address')),
                     ...addresses.map((address) {
                       return DropdownMenuItem<int?>(
+                          // Handle nullable addressId
                           value: address.addressId,
                           child: Text('${address.street}, ${address.city}'));
                     }).toList(),
@@ -277,11 +371,9 @@ class _ScheduleServicePageState extends State<ScheduleServicePage> {
             )
           : Column(
               children: [
-                Text(
-                  'No addresses found. Please add an address to proceed.',
-                  style: AppTheme.textTheme.bodyLarge
-                      ?.copyWith(color: Colors.black54),
-                ),
+                const Text(
+                    'No addresses found. Please add an address to proceed.',
+                    style: TextStyle(color: Colors.black54)),
                 const SizedBox(height: AppTheme.mediumSpacing),
                 PremiumButton(
                   text: 'Add Address',
@@ -309,11 +401,9 @@ class _ScheduleServicePageState extends State<ScheduleServicePage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Select Date',
-            style:
-                AppTheme.textTheme.titleLarge?.copyWith(color: Colors.black87),
-          ),
+          Text('Select Date',
+              style: AppTheme.textTheme.titleLarge
+                  ?.copyWith(color: Colors.black87)),
           const SizedBox(height: AppTheme.smallSpacing),
           InkWell(
             onTap: () async {
@@ -321,116 +411,31 @@ class _ScheduleServicePageState extends State<ScheduleServicePage> {
                 context: context,
                 initialDate: selectedDate,
                 firstDate: DateTime.now(),
-                lastDate: DateTime.now().add(const Duration(days: 30)),
+                lastDate: DateTime.now().add(const Duration(days: 365)),
               );
               if (picked != null && picked != selectedDate) {
                 setState(() {
                   selectedDate = picked;
-                  _fetchData();
                 });
+                await _fetchAvailableSchedules(); // Fetch new schedules
               }
             },
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                    '${selectedDate.day}/${selectedDate.month}/${selectedDate.year}',
-                    style: AppTheme.textTheme.titleMedium),
-                const Icon(LucideIcons.calendar, color: AppTheme.primaryColor),
-              ],
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 15),
+              decoration: BoxDecoration(
+                color: Colors.blue.shade400,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                _formatDate(selectedDate),
+                style: AppTheme.textTheme.bodyMedium?.copyWith(
+                  color: Colors.white,
+                ),
+              ),
             ),
           ),
         ],
       ),
     );
-  }
-
-  Widget _buildTimePicker() {
-    List<TimeOfDay> timeSlots =
-        List.generate(13, (index) => TimeOfDay(hour: 9 + index, minute: 0));
-
-    return PremiumCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Select Time',
-              style: AppTheme.textTheme.titleLarge
-                  ?.copyWith(color: Colors.black87)),
-          const SizedBox(height: AppTheme.smallSpacing),
-          Wrap(
-            spacing: 8.0,
-            runSpacing: 8.0,
-            children: timeSlots.map((slotTime) {
-              return Padding(
-                padding: const EdgeInsets.all(4.0),
-                child: ChoiceChip(
-                  label: Text(slotTime.format(context),
-                      style: TextStyle(
-                          color: _isSlotAvailable(slotTime)
-                              ? Colors.white
-                              : Colors.black)),
-                  selected: selectedTime == slotTime,
-                  onSelected: (isSelected) {
-                    setState(() {
-                      selectedTime = isSelected ? slotTime : null;
-                    });
-                  },
-                  selectedColor: _isSlotAvailable(slotTime)
-                      ? AppTheme.primaryColor
-                      : Colors.grey.shade400,
-                  disabledColor: Colors.grey.shade300,
-                  backgroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8.0)),
-                ),
-              );
-            }).toList(),
-          ),
-        ],
-      ),
-    );
-  }
-
-  bool _isSlotAvailable(TimeOfDay slotTime) {
-    final formattedSlotTime = _formatTime(slotTime);
-
-    return availableSchedules.any((schedule) {
-      String? status = schedule['status'];
-      String? availableDate = schedule['availableDate'];
-      String? startTime = schedule['startTime'];
-
-      if (status == null || availableDate == null || startTime == null) {
-        print("Found null or empty field: $schedule");
-        return false;
-      }
-
-      DateTime scheduleTime = DateTime.parse("$availableDate $startTime");
-      TimeOfDay availableTime = TimeOfDay.fromDateTime(scheduleTime);
-
-      bool isSlotAvailable = status == 'available' &&
-          formattedSlotTime == _formatTime(availableTime) &&
-          !providerBookings.any((booking) {
-            String? bookingDateStr = booking['bookingDate'];
-            String? bookingStartTimeStr = booking['startTime'];
-
-            if (bookingDateStr == null || bookingStartTimeStr == null) {
-              print("Found null or empty field in booking: $booking");
-              return false;
-            }
-
-            DateTime bookingDate = DateTime.parse(bookingDateStr);
-            DateTime bookingStartTime = DateTime.parse(bookingStartTimeStr);
-
-            return bookingDate.isAtSameMomentAs(selectedDate) &&
-                _formatTime(availableTime) ==
-                    _formatTime(TimeOfDay.fromDateTime(bookingStartTime));
-          });
-
-      return isSlotAvailable;
-    });
-  }
-
-  String _formatTime(TimeOfDay time) {
-    return '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
   }
 }
