@@ -57,8 +57,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
-              AppTheme.backgroundColor.withValues(alpha: 25),
-              AppTheme.surfaceColor.withValues(alpha: 13),
+              AppTheme.backgroundColor.withOpacity(0.1),
+              AppTheme.surfaceColor.withOpacity(0.05),
             ],
           ),
         ),
@@ -109,10 +109,9 @@ class _NotificationsPageState extends State<NotificationsPage> {
   Widget _buildNotificationItem(int index) {
     final notification = notifications[index];
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
       child: GlassmorphicContainer(
         width: double.infinity,
-        height: 135,
         borderRadius: 15,
         blur: 20,
         alignment: Alignment.center,
@@ -121,30 +120,32 @@ class _NotificationsPageState extends State<NotificationsPage> {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Colors.white.withValues(alpha: 25),
-            Colors.white.withValues(alpha: 13),
+            Colors.white.withOpacity(0.15),
+            Colors.white.withOpacity(0.05),
           ],
         ),
         borderGradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Colors.white.withValues(alpha: 127),
-            Colors.white.withValues(alpha: 127),
+            Colors.white.withOpacity(0.6),
+            Colors.white.withOpacity(0.6),
           ],
         ),
+        height: 130,
         child: Padding(
           padding: const EdgeInsets.all(15),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
-                padding: const EdgeInsets.all(10),
+                padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 25),
+                  color: Colors.white.withOpacity(0.1),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(notification['icon'], color: Colors.white),
+                child:
+                    Icon(notification['icon'], color: Colors.white, size: 24),
               ),
               const SizedBox(width: 15),
               Expanded(
@@ -159,27 +160,24 @@ class _NotificationsPageState extends State<NotificationsPage> {
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-                    const SizedBox(height: 5),
-                    Flexible(
-                      child: Text(
-                        notification['message'],
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                        ),
-                        overflow: TextOverflow.ellipsis,
-                        maxLines: 2,
+                    const SizedBox(height: 8),
+                    Text(
+                      notification['message'],
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 16,
                       ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 5),
+                    const SizedBox(height: 8),
                     Text(
                       notification['time'],
                       style: TextStyle(
-                        color: Colors.white.withValues(alpha: 153),
+                        color: Colors.white.withOpacity(0.6),
                         fontSize: 12,
                       ),
                     ),
-                    const SizedBox(height: 10),
                   ],
                 ),
               ),
