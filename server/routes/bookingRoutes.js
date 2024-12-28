@@ -110,4 +110,49 @@ router.get('/bookings', async (req, res) => {
   }
 });
 
+// PATCH update booking status to cancelled
+router.patch('/bookings/:bookingId/cancel', async (req, res) => {
+  const { bookingId } = req.params;
+
+  try {
+    // Check if the booking exists
+    const [booking] = await getRows('SELECT * FROM bookings WHERE bookingId = ?', [bookingId]);
+
+    if (!booking) {
+      return res.status(404).json({ message: 'Booking not found' });
+    }
+
+    // Update the status to 'cancelled'
+    const updateQuery = `
+      UPDATE bookings
+      SET status = 'cancelled'
+      WHERE bookingId = ?
+    `;
+
+    const result = await runQuery(updateQuery, [bookingId]);
+
+    // Check if the update was successful
+    if (result.affectedRows === 0) {
+      return res.status(400).json({ message: 'Failed to cancel booking' });
+    }
+
+    // Return the updated booking details
+    const [updatedBooking] = await getRows(
+      'SELECT * FROM bookings WHERE bookingId = ?',
+      [bookingId]
+    );
+
+    res.status(200).json({
+      message: 'Booking status updated to cancelled',
+      booking: updatedBooking,
+    });
+  } catch (err) {
+    console.error('Error cancelling booking:', err);
+    res.status(500).json({
+      message: 'Error cancelling booking',
+      error: err.message,
+    });
+  }
+});
+
 module.exports = router;

@@ -27,6 +27,7 @@ class BookingDetailsPage extends StatefulWidget {
 class _BookingDetailsPageState extends State<BookingDetailsPage>
     with SingleTickerProviderStateMixin {
   late Future<Map<String, dynamic>> _bookingData;
+  bool _isCancelled = false;
 
   @override
   void initState() {
@@ -235,6 +236,8 @@ class _BookingDetailsPageState extends State<BookingDetailsPage>
           final booking = snapshot.data!['booking'];
           final provider = snapshot.data!['provider'] as ServiceProvider;
           final service = snapshot.data!['service'] as Service;
+          final bookingStatus =
+              booking['status'] ?? 'N/A'; // Define bookingStatus here
 
           return Stack(
             children: [
@@ -262,7 +265,7 @@ class _BookingDetailsPageState extends State<BookingDetailsPage>
                                 Text(
                                     'Booking #${booking['bookingId'] ?? 'N/A'}',
                                     style: AppTheme.textTheme.titleLarge),
-                                _buildStatusBadge(booking['status'] ?? 'N/A'),
+                                _buildStatusBadge(bookingStatus),
                               ],
                             ),
                             const Divider(height: 24),
@@ -333,38 +336,49 @@ class _BookingDetailsPageState extends State<BookingDetailsPage>
                             icon: Icons.email),
                       ],
                     ),
+                    const SizedBox(height: 16),
                   ],
+                ),
+              ),
+              // Bottom navigation bar inside the builder method
+              Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 5, vertical: 16),
+                child: Align(
+                  alignment: Alignment.bottomCenter,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: [
+                      ElevatedButton.icon(
+                        onPressed: _takePhoto,
+                        icon: const Icon(Icons.camera_alt),
+                        label: const Text('Add Photo'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppTheme.secondaryColor,
+                          foregroundColor: Colors.white,
+                        ),
+                      ),
+                      ElevatedButton.icon(
+                        onPressed: bookingStatus.toLowerCase() == 'cancelled'
+                            ? null
+                            : _showCancelConfirmation,
+                        icon: const Icon(Icons.cancel),
+                        label: const Text('Cancel Booking'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor:
+                              bookingStatus.toLowerCase() == 'cancelled'
+                                  ? Colors.grey
+                                  : AppTheme.errorColor,
+                          foregroundColor: Colors.white,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],
           );
         },
-      ),
-      bottomNavigationBar: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 16),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-          children: [
-            ElevatedButton.icon(
-              onPressed: _takePhoto,
-              icon: const Icon(Icons.camera_alt),
-              label: const Text('Add Photo'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.secondaryColor,
-                foregroundColor: Colors.white,
-              ),
-            ),
-            ElevatedButton.icon(
-              onPressed: _showCancelConfirmation,
-              icon: const Icon(Icons.cancel),
-              label: const Text('Cancel Booking'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.errorColor,
-                foregroundColor: Colors.white,
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -398,12 +412,36 @@ class _BookingDetailsPageState extends State<BookingDetailsPage>
             ),
             TextButton(
               child: Text('Yes'),
-              onPressed: () {
+              onPressed: () async {
                 Navigator.of(context).pop();
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                      content: Text('Booking cancellation to be implemented.')),
-                );
+
+                // Call the cancel booking API
+                try {
+                  final response = await http.patch(
+                    Uri.parse(
+                        '${Config.apiUrl}/bookings/${widget.bookingId}/cancel'),
+                  );
+
+                  if (response.statusCode == 200) {
+                    // Show success message if cancellation was successful
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('Booking cancelled successfully')),
+                    );
+                    setState(() {
+                      _isCancelled = true; // Set the cancellation flag
+                    });
+                  } else {
+                    // Show error message if cancellation failed
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('Failed to cancel booking')),
+                    );
+                  }
+                } catch (e) {
+                  // Show error message if the API call fails
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Error occurred: $e')),
+                  );
+                }
               },
             ),
           ],

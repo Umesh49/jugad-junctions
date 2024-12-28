@@ -29,43 +29,53 @@ class _BookingsPageState extends State<BookingsPage> {
     _bookingsFuture = fetchBookings(widget.userId);
   }
 
+  // Function to refresh data
+  Future<void> _refreshData() async {
+    setState(() {
+      _bookingsFuture = fetchBookings(widget.userId);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppTheme.backgroundColor,
       body: SafeArea(
-        child: FutureBuilder<List<Booking>>(
-          future: _bookingsFuture,
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return const Center(child: CircularProgressIndicator());
-            }
+        child: RefreshIndicator(
+          onRefresh: _refreshData,
+          child: FutureBuilder<List<Booking>>(
+            future: _bookingsFuture,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Center(child: CircularProgressIndicator());
+              }
 
-            if (snapshot.hasError) {
-              return _buildErrorState(snapshot.error.toString());
-            }
+              if (snapshot.hasError) {
+                return _buildErrorState(snapshot.error.toString());
+              }
 
-            final bookings = snapshot.data;
+              final bookings = snapshot.data;
 
-            if (bookings == null || bookings.isEmpty) {
-              return _buildEmptyState();
-            }
+              if (bookings == null || bookings.isEmpty) {
+                return _buildEmptyState();
+              }
 
-            return CustomScrollView(
-              slivers: [
-                _buildAppBar(),
-                SliverPadding(
-                  padding: const EdgeInsets.all(AppTheme.mediumSpacing),
-                  sliver: SliverList(
-                    delegate: SliverChildBuilderDelegate(
-                      (context, index) => _buildOrderCard(bookings[index]),
-                      childCount: bookings.length,
+              return CustomScrollView(
+                slivers: [
+                  _buildAppBar(),
+                  SliverPadding(
+                    padding: const EdgeInsets.all(AppTheme.mediumSpacing),
+                    sliver: SliverList(
+                      delegate: SliverChildBuilderDelegate(
+                        (context, index) => _buildOrderCard(bookings[index]),
+                        childCount: bookings.length,
+                      ),
                     ),
                   ),
-                ),
-              ],
-            );
-          },
+                ],
+              );
+            },
+          ),
         ),
       ),
     );
@@ -133,11 +143,21 @@ class _BookingsPageState extends State<BookingsPage> {
       child: PremiumCard(
         useGlassmorphism: true,
         child: Container(
-          padding: const EdgeInsets.all(AppTheme.mediumSpacing),
+          padding: const EdgeInsets.all(AppTheme.largeBorderRadius),
           decoration: BoxDecoration(
             color: AppTheme.surfaceColor,
             borderRadius: BorderRadius.circular(AppTheme.mediumBorderRadius),
-            boxShadow: AppTheme.mediumShadow,
+            border: Border.all(
+              color: Colors.black.withOpacity(0.1), // Softens the border color
+              width: 1, // Adjust the width of the border
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.1), // Light shadow for depth
+                blurRadius: 8, // Softens the shadow
+                offset: const Offset(0, 4), // Slight offset to create depth
+              ),
+            ],
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
