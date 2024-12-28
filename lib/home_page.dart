@@ -85,16 +85,40 @@ class _HomePageState extends State<HomePage> {
       // Past Services
       if (pastServicesResponse.statusCode == 200) {
         final pastServicesData = json.decode(pastServicesResponse.body);
+        print('Past Services Raw Data: $pastServicesData'); // Debug print
+
         setState(() {
-          pastServices = pastServicesData is List
-              ? pastServicesData
-                  .map((service) => Service.fromJson(service))
-                  .toList()
-              : (pastServicesData['data'] as List)
+          try {
+            if (pastServicesData == null) {
+              pastServices = [];
+            }
+            // Check if response is a direct list
+            else if (pastServicesData is List) {
+              pastServices = pastServicesData
                   .map((service) => Service.fromJson(service))
                   .toList();
+            }
+            // Check if response has data wrapper
+            else if (pastServicesData['data'] != null &&
+                pastServicesData['data'] is List) {
+              pastServices = (pastServicesData['data'] as List)
+                  .map((service) => Service.fromJson(service))
+                  .toList();
+            }
+            // If none of the above, set empty list
+            else {
+              pastServices = [];
+            }
+          } catch (e) {
+            print('Error parsing past services: $e');
+            pastServices = [];
+          }
         });
       } else {
+        print('Past Services Error Status: ${pastServicesResponse.statusCode}');
+        setState(() {
+          pastServices = [];
+        });
         throw Exception('Failed to load past services');
       }
 
@@ -105,6 +129,7 @@ class _HomePageState extends State<HomePage> {
       setState(() {
         errorMessage = 'Error: ${e.toString()}';
         isLoading = false;
+        pastServices = []; // Ensure we have an empty list even on error
       });
     }
   }
@@ -453,59 +478,77 @@ class _HomePageState extends State<HomePage> {
                 AppTheme.textTheme.headlineSmall?.copyWith(color: Colors.white),
           ),
           SizedBox(height: AppTheme.mediumSpacing),
-          Column(
-            children: pastServices.map((service) {
-              return Row(
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(10),
-                    child: Image.network(
-                      '${Config.apiUrl}/${service.imageUrl}',
-                      width: 70,
-                      height: 70,
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) {
-                        return Container(
-                          width: 50,
-                          height: 50,
-                          color: AppTheme.surfaceColor,
-                          child: Center(
-                            child: Icon(
-                              Icons.image_not_supported,
-                              color: Colors.white,
+          // Check if pastServices is empty
+          pastServices.isEmpty
+              ? Center(
+                  child: Container(
+                    padding: EdgeInsets.symmetric(vertical: 20),
+                    child: Text(
+                      'No past services yet',
+                      style: TextStyle(
+                        color: Colors.white.withOpacity(0.7),
+                        fontSize: 16,
+                      ),
+                    ),
+                  ),
+                )
+              : Column(
+                  children: pastServices.map((service) {
+                    return Padding(
+                      padding: EdgeInsets.symmetric(vertical: 8),
+                      child: Row(
+                        children: [
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(10),
+                            child: Image.network(
+                              '${Config.apiUrl}/${service.imageUrl}',
+                              width: 70,
+                              height: 70,
+                              fit: BoxFit.cover,
+                              errorBuilder: (context, error, stackTrace) {
+                                return Container(
+                                  width: 50,
+                                  height: 50,
+                                  color: AppTheme.surfaceColor,
+                                  child: Center(
+                                    child: Icon(
+                                      Icons.image_not_supported,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                );
+                              },
                             ),
                           ),
-                        );
-                      },
-                    ),
-                  ),
-                  SizedBox(width: AppTheme.mediumSpacing),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          service.name,
-                          style: TextStyle(fontSize: 16, color: Colors.white),
-                        ),
-                        Text(
-                          service.description ??
-                              'Service description not available',
-                          style: TextStyle(
-                              fontSize: 12,
-                              color: Colors.white.withOpacity(0.7)),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Text(
-                    '₹${service.price.toStringAsFixed(2)}',
-                    style: TextStyle(fontSize: 16, color: Colors.white),
-                  ),
-                ],
-              );
-            }).toList(),
-          ),
+                          SizedBox(width: AppTheme.mediumSpacing),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  service.name,
+                                  style: TextStyle(
+                                      fontSize: 16, color: Colors.white),
+                                ),
+                                Text(
+                                  service.description ??
+                                      'Service description not available',
+                                  style: TextStyle(
+                                      fontSize: 12,
+                                      color: Colors.white.withOpacity(0.7)),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Text(
+                            '₹${service.price.toStringAsFixed(2)}',
+                            style: TextStyle(fontSize: 16, color: Colors.white),
+                          ),
+                        ],
+                      ),
+                    );
+                  }).toList(),
+                ),
         ],
       ),
     );
