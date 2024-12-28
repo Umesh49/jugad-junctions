@@ -58,6 +58,10 @@ class _ScheduleServicePageState extends State<ScheduleServicePage> {
     });
   }
 
+  Future<void> _refreshData() async {
+    await _fetchData();
+  }
+
   void _showSnackBar(String message, [Color color = Colors.red]) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(message), backgroundColor: color),
@@ -199,45 +203,48 @@ class _ScheduleServicePageState extends State<ScheduleServicePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: AppTheme.primaryGradient,
+      body: RefreshIndicator(
+        onRefresh: _refreshData,
+        child: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: AppTheme.primaryGradient,
+            ),
           ),
-        ),
-        child: SafeArea(
-          child: CustomScrollView(
-            slivers: [
-              const SliverAppBar(
-                foregroundColor: Colors.white,
-                backgroundColor: Colors.transparent,
-                title: Text('Schedule Service'),
-                floating: true,
-                elevation: 4,
-              ),
-              SliverToBoxAdapter(
-                child: isLoading
-                    ? const Center(child: CircularProgressIndicator())
-                    : SingleChildScrollView(
-                        padding: const EdgeInsets.all(AppTheme.mediumSpacing),
-                        child: Form(
-                          key: _formKey,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              _buildDatePicker(),
-                              const SizedBox(height: AppTheme.mediumSpacing),
-                              _buildTimePicker(),
-                              const SizedBox(height: AppTheme.mediumSpacing),
-                              _buildAddressPicker(),
-                            ],
+          child: SafeArea(
+            child: CustomScrollView(
+              slivers: [
+                const SliverAppBar(
+                  foregroundColor: Colors.white,
+                  backgroundColor: Colors.transparent,
+                  title: Text('Schedule Service'),
+                  floating: true,
+                  elevation: 4,
+                ),
+                SliverToBoxAdapter(
+                  child: isLoading
+                      ? const Center(child: CircularProgressIndicator())
+                      : SingleChildScrollView(
+                          padding: const EdgeInsets.all(AppTheme.mediumSpacing),
+                          child: Form(
+                            key: _formKey,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                _buildDatePicker(),
+                                const SizedBox(height: AppTheme.mediumSpacing),
+                                _buildTimePicker(),
+                                const SizedBox(height: AppTheme.mediumSpacing),
+                                _buildAddressPicker(),
+                              ],
+                            ),
                           ),
                         ),
-                      ),
-              ),
-            ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
