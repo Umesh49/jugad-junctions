@@ -31,7 +31,6 @@ class _RegisterPageState extends State<RegisterPage> {
     setState(() => _isLoading = true);
 
     try {
-      debugPrint("Sending registration request to server...");
       final response = await http.post(
         Uri.parse('${Config.apiUrl}/register'),
         headers: {'Content-Type': 'application/json'},
@@ -43,12 +42,10 @@ class _RegisterPageState extends State<RegisterPage> {
       );
 
       final responseBody = json.decode(response.body);
-      debugPrint("Server response: ${response.statusCode} - $responseBody");
 
       if (response.statusCode == 201) {
         _showSnackBar(context, "Registration successful! Please log in.",
             AppTheme.successColor);
-        debugPrint("Registration successful");
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(builder: (context) => const LoginPage()),
@@ -57,11 +54,9 @@ class _RegisterPageState extends State<RegisterPage> {
         final errorMsg = responseBody['error'] ?? "Unknown error";
         _showSnackBar(
             context, "Registration failed: $errorMsg", AppTheme.errorColor);
-        debugPrint("Registration failed: $errorMsg");
       }
     } catch (e) {
       _showSnackBar(context, "Error: $e", AppTheme.errorColor);
-      debugPrint("Error during registration: $e");
     } finally {
       setState(() => _isLoading = false);
     }
@@ -73,13 +68,11 @@ class _RegisterPageState extends State<RegisterPage> {
         _passwordController.text.isEmpty ||
         _confirmPasswordController.text.isEmpty) {
       _showSnackBar(context, "Please fill all the fields", AppTheme.errorColor);
-      debugPrint("Validation failed: Empty fields");
       return false;
     }
 
     if (_passwordController.text != _confirmPasswordController.text) {
       _showSnackBar(context, "Passwords do not match", AppTheme.errorColor);
-      debugPrint("Validation failed: Passwords do not match");
       return false;
     }
     return true;
@@ -100,7 +93,10 @@ class _RegisterPageState extends State<RegisterPage> {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: AppTheme.primaryGradient,
+            colors: [
+              AppTheme.primaryColor,
+              AppTheme.primaryColor.withOpacity(0.8),
+            ],
           ),
         ),
         child: SafeArea(
@@ -108,13 +104,12 @@ class _RegisterPageState extends State<RegisterPage> {
             child: Padding(
               padding: const EdgeInsets.all(AppTheme.largeSpacing),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const SizedBox(height: AppTheme.largeSpacing),
-                  _buildHeader(),
-                  const SizedBox(height: AppTheme.largeSpacing * 2),
+                  _buildHeaderWithPhoto(),
+                  const SizedBox(height: AppTheme.mediumBorderRadius),
                   _buildRegistrationForm(context),
-                  const SizedBox(height: AppTheme.largeSpacing * 2),
+                  const SizedBox(height: AppTheme.mediumBorderRadius),
                   _buildFooter(context),
                 ],
               ),
@@ -125,9 +120,8 @@ class _RegisterPageState extends State<RegisterPage> {
     );
   }
 
-  Widget _buildHeader() {
+  Widget _buildHeaderWithPhoto() {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           'Create Account',
@@ -135,12 +129,22 @@ class _RegisterPageState extends State<RegisterPage> {
             color: Colors.white,
             fontWeight: FontWeight.bold,
           ),
+          textAlign: TextAlign.center,
         ),
         const SizedBox(height: AppTheme.smallSpacing),
         Text(
           'Join the Jugaad Junction community',
           style: AppTheme.textTheme.titleMedium?.copyWith(
             color: Colors.white.withAlpha(204),
+          ),
+          textAlign: TextAlign.center,
+        ),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(150),
+          child: Image.asset(
+            'assets/images/register.png',
+            height: 300,
+            fit: BoxFit.cover,
           ),
         ),
       ],
@@ -150,53 +154,60 @@ class _RegisterPageState extends State<RegisterPage> {
   Widget _buildRegistrationForm(BuildContext context) {
     return PremiumCard(
       useGlassmorphism: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          PremiumTextField(
-            controller: _fullNameController,
-            label: 'Full Name',
-            hint: 'Enter your full name',
-            prefixIcon: Icon(LucideIcons.user, color: AppTheme.accentColor),
-          ),
-          const SizedBox(height: AppTheme.mediumSpacing),
-          PremiumTextField(
-            controller: _emailController,
-            label: 'Email',
-            hint: 'Enter your email',
-            prefixIcon: Icon(LucideIcons.mail, color: AppTheme.accentColor),
-          ),
-          const SizedBox(height: AppTheme.mediumSpacing),
-          PremiumTextField(
-            controller: _passwordController,
-            label: 'Password',
-            hint: 'Enter your password',
-            obscureText: true,
-            prefixIcon: Icon(LucideIcons.lock, color: AppTheme.accentColor),
-          ),
-          const SizedBox(height: AppTheme.mediumSpacing),
-          PremiumTextField(
-            controller: _confirmPasswordController,
-            label: 'Confirm Password',
-            hint: 'Confirm your password',
-            obscureText: true,
-            prefixIcon: Icon(LucideIcons.lock, color: AppTheme.accentColor),
-          ),
-          const SizedBox(height: AppTheme.largeSpacing),
-          ElevatedButton(
-            onPressed: _isLoading ? null : () => _register(context),
-            child: _isLoading
-                ? const CircularProgressIndicator(color: Colors.white)
-                : const Text("REGISTER"),
-            style: ElevatedButton.styleFrom(
-              foregroundColor: Colors.white,
-              backgroundColor: AppTheme.accentColor,
-              padding:
-                  const EdgeInsets.symmetric(vertical: AppTheme.mediumSpacing),
-              textStyle: const TextStyle(fontWeight: FontWeight.bold),
+      child: Padding(
+        padding: const EdgeInsets.all(AppTheme.largeSpacing),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            PremiumTextField(
+              controller: _fullNameController,
+              label: 'Full Name',
+              hint: 'Enter your full name',
+              prefixIcon: Icon(LucideIcons.user, color: AppTheme.accentColor),
             ),
-          ),
-        ],
+            const SizedBox(height: AppTheme.mediumSpacing),
+            PremiumTextField(
+              controller: _emailController,
+              label: 'Email',
+              hint: 'Enter your email',
+              prefixIcon: Icon(LucideIcons.mail, color: AppTheme.accentColor),
+            ),
+            const SizedBox(height: AppTheme.mediumSpacing),
+            PremiumTextField(
+              controller: _passwordController,
+              label: 'Password',
+              hint: 'Enter your password',
+              obscureText: true,
+              prefixIcon: Icon(LucideIcons.lock, color: AppTheme.accentColor),
+            ),
+            const SizedBox(height: AppTheme.mediumSpacing),
+            PremiumTextField(
+              controller: _confirmPasswordController,
+              label: 'Confirm Password',
+              hint: 'Confirm your password',
+              obscureText: true,
+              prefixIcon: Icon(LucideIcons.lock, color: AppTheme.accentColor),
+            ),
+            SizedBox(height: AppTheme.mediumSpacing),
+            ElevatedButton(
+              onPressed: _isLoading ? null : () => _register(context),
+              child: _isLoading
+                  ? const CircularProgressIndicator(color: Colors.white)
+                  : const Text("REGISTER"),
+              style: ElevatedButton.styleFrom(
+                foregroundColor: Colors.white,
+                backgroundColor: AppTheme.accentColor,
+                padding: const EdgeInsets.symmetric(
+                    vertical: AppTheme.mediumSpacing),
+                textStyle: const TextStyle(fontWeight: FontWeight.bold),
+                shape: RoundedRectangleBorder(
+                  borderRadius:
+                      BorderRadius.circular(AppTheme.largeBorderRadius),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

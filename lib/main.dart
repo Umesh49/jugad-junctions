@@ -16,7 +16,7 @@ class MyApp extends StatelessWidget {
       title: 'Jugad Junction',
       theme: AppTheme.lightTheme,
       themeMode: ThemeMode.system,
-      home: LoginPage(), // Replace with actual user ID when available
+      home: LoginPage(),
     );
   }
 }

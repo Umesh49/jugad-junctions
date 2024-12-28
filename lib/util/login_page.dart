@@ -91,9 +91,10 @@ class _LoginPageState extends State<LoginPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const SizedBox(height: AppTheme.largeSpacing * 2),
                   _buildHeader(),
-                  const SizedBox(height: AppTheme.largeSpacing * 2),
+                  const SizedBox(height: AppTheme.largeSpacing),
+                  _buildImage(),
+                  const SizedBox(height: AppTheme.largeSpacing),
                   _buildLoginForm(context),
                   const SizedBox(height: AppTheme.largeSpacing),
                   _buildFooter(context),
@@ -111,7 +112,7 @@ class _LoginPageState extends State<LoginPage> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Welcome Back',
+          'Jugad Junction',
           style: AppTheme.textTheme.displaySmall?.copyWith(
             color: Colors.white,
             fontWeight: FontWeight.bold,
@@ -119,12 +120,32 @@ class _LoginPageState extends State<LoginPage> {
         ),
         const SizedBox(height: AppTheme.smallSpacing),
         Text(
-          AppTheme.appTagline,
+          'Need Solutions? Anytime, Anywhere – We got you!',
           style: AppTheme.textTheme.titleMedium?.copyWith(
             color: Colors.white.withAlpha(204),
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildImage() {
+    return Center(
+      child: Container(
+        margin: const EdgeInsets.symmetric(vertical: AppTheme.largeSpacing),
+        padding: const EdgeInsets.all(AppTheme.smallSpacing),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(AppTheme.largeBorderRadius),
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(AppTheme.largeBorderRadius),
+          child: Image.asset(
+            'assets/images/login.png', // Replace with your image path
+            height: 350,
+            fit: BoxFit.cover, // Ensures the image fits well
+          ),
+        ),
+      ),
     );
   }
 
