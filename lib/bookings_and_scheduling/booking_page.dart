@@ -32,48 +32,94 @@ class _BookingsPageState extends State<BookingsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor:
-          AppTheme.backgroundColor, // Use background color from AppTheme
+      backgroundColor: AppTheme.backgroundColor,
       body: SafeArea(
         child: FutureBuilder<List<Booking>>(
           future: _bookingsFuture,
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) {
               return const Center(child: CircularProgressIndicator());
-            } else if (snapshot.hasError) {
-              return Center(
-                child: Text('Error: ${snapshot.error}',
-                    style: TextStyle(color: Colors.white)),
-              );
-            } else if (snapshot.hasData && snapshot.data!.isNotEmpty) {
-              return _buildOrderList(snapshot.data!);
             }
-            return Center(
-                child: Text('No bookings found.',
-                    style: TextStyle(color: Colors.white)));
+
+            if (snapshot.hasError) {
+              return _buildErrorState(snapshot.error.toString());
+            }
+
+            final bookings = snapshot.data;
+
+            if (bookings == null || bookings.isEmpty) {
+              return _buildEmptyState();
+            }
+
+            return CustomScrollView(
+              slivers: [
+                _buildAppBar(),
+                SliverPadding(
+                  padding: const EdgeInsets.all(AppTheme.mediumSpacing),
+                  sliver: SliverList(
+                    delegate: SliverChildBuilderDelegate(
+                      (context, index) => _buildOrderCard(bookings[index]),
+                      childCount: bookings.length,
+                    ),
+                  ),
+                ),
+              ],
+            );
           },
         ),
       ),
     );
   }
 
-  Widget _buildOrderList(List<Booking> bookings) {
+  Widget _buildAppBar() {
+    return SliverAppBar(
+      backgroundColor: AppTheme.primaryColor,
+      title: const Text('Bookings'),
+      floating: true,
+      automaticallyImplyLeading: false,
+    );
+  }
+
+  Widget _buildEmptyState() {
     return CustomScrollView(
       slivers: [
-        SliverAppBar(
-          backgroundColor:
-              AppTheme.primaryColor, // Use primary color for AppBar
-          title: Text(
-            'Bookings',
+        _buildAppBar(),
+        SliverFillRemaining(
+          child: Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.calendar_today,
+                  size: 64,
+                  color: Colors.black,
+                ),
+                const SizedBox(height: 16),
+                const Text(
+                  'No data to show.',
+                  style: TextStyle(
+                    color: Colors.black,
+                    fontSize: 18,
+                  ),
+                ),
+              ],
+            ),
           ),
-          floating: true,
         ),
-        SliverPadding(
-          padding: const EdgeInsets.all(AppTheme.mediumSpacing),
-          sliver: SliverList(
-            delegate: SliverChildBuilderDelegate(
-              (context, index) => _buildOrderCard(bookings[index]),
-              childCount: bookings.length,
+      ],
+    );
+  }
+
+  Widget _buildErrorState(String error) {
+    return CustomScrollView(
+      slivers: [
+        _buildAppBar(),
+        SliverFillRemaining(
+          child: Center(
+            child: Text(
+              'Error: $error',
+              style: const TextStyle(color: Colors.white),
+              textAlign: TextAlign.center,
             ),
           ),
         ),
@@ -89,20 +135,18 @@ class _BookingsPageState extends State<BookingsPage> {
         child: Container(
           padding: const EdgeInsets.all(AppTheme.mediumSpacing),
           decoration: BoxDecoration(
-            color:
-                AppTheme.surfaceColor, // Use surface color for card background
+            color: AppTheme.surfaceColor,
             borderRadius: BorderRadius.circular(AppTheme.mediumBorderRadius),
             boxShadow: AppTheme.mediumShadow,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Header with Booking ID and Status
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    'Booking ID: ${booking.bookingId}', // Display Booking ID
+                    'Booking ID: ${booking.bookingId}',
                     style: AppTheme.textTheme.headlineSmall?.copyWith(
                         color: AppTheme.primaryColor,
                         fontWeight: FontWeight.bold),
@@ -111,17 +155,12 @@ class _BookingsPageState extends State<BookingsPage> {
                 ],
               ),
               const SizedBox(height: AppTheme.mediumSpacing),
-
-              // Service and Provider Information
               _buildInfoRow(Icons.miscellaneous_services,
                   'Service: ${booking.serviceName}', AppTheme.textColor),
               const SizedBox(height: AppTheme.smallSpacing),
               _buildInfoRow(Icons.person, 'Provider: ${booking.providerName}',
                   AppTheme.textColorLight),
-
               const SizedBox(height: AppTheme.mediumSpacing),
-
-              // Booking Amount and Date
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -149,8 +188,6 @@ class _BookingsPageState extends State<BookingsPage> {
                 ],
               ),
               const SizedBox(height: AppTheme.largeSpacing),
-
-              // Action Buttons for View Details and Contact Support
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
@@ -183,7 +220,6 @@ class _BookingsPageState extends State<BookingsPage> {
     );
   }
 
-  // Helper method to display service and provider information in a row with icons
   Widget _buildInfoRow(IconData icon, String label, Color textColor) {
     return Row(
       children: [
@@ -200,30 +236,28 @@ class _BookingsPageState extends State<BookingsPage> {
     );
   }
 
-  // Status Chip with Icon and Color Based on Status
   Widget _buildStatusChip(String status) {
     Color chipColor;
     IconData statusIcon;
     switch (status.toLowerCase()) {
       case 'completed':
-        chipColor = AppTheme.successColor; // Use success color for completed
+        chipColor = AppTheme.successColor;
         statusIcon = LucideIcons.checkCircle;
         break;
       case 'pending':
-        chipColor = AppTheme.warningColor; // Use warning color for pending
+        chipColor = AppTheme.warningColor;
         statusIcon = LucideIcons.clock;
         break;
       case 'in progress':
-        chipColor = AppTheme.infoColor; // Use info color for in progress
+        chipColor = AppTheme.infoColor;
         statusIcon = LucideIcons.loader;
         break;
       case 'scheduled':
-        chipColor =
-            AppTheme.secondaryColor; // Use secondary color for scheduled
+        chipColor = AppTheme.secondaryColor;
         statusIcon = LucideIcons.calendar;
         break;
       default:
-        chipColor = AppTheme.greyColor; // Use grey color for undefined status
+        chipColor = AppTheme.greyColor;
         statusIcon = LucideIcons.helpCircle;
     }
 
@@ -240,48 +274,42 @@ class _BookingsPageState extends State<BookingsPage> {
     );
   }
 
-  // Action Buttons for View Details and Contact Support
   Widget _buildActionButton(
       IconData icon, String label, VoidCallback onPressed) {
-    return Column(
-      children: [
-        ElevatedButton.icon(
-          icon: Icon(icon, color: Colors.white),
-          label: Text(
-            label,
-            style: TextStyle(color: Colors.white),
-          ),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppTheme.primaryColor,
-            padding: const EdgeInsets.all(8),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppTheme.mediumBorderRadius),
-            ),
-            elevation: 4,
-          ),
-          onPressed: onPressed,
+    return ElevatedButton.icon(
+      icon: Icon(icon, color: Colors.white),
+      label: Text(label, style: const TextStyle(color: Colors.white)),
+      style: ElevatedButton.styleFrom(
+        backgroundColor: AppTheme.primaryColor,
+        padding: const EdgeInsets.all(8),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppTheme.mediumBorderRadius),
         ),
-      ],
+        elevation: 4,
+      ),
+      onPressed: onPressed,
     );
   }
 
-// Fetch bookings data from API
   Future<List<Booking>> fetchBookings(int userId) async {
-    final response =
-        await http.get(Uri.parse('${Config.apiUrl}/bookings?userId=$userId'));
-    if (response.statusCode == 200) {
-      List<dynamic> data = json.decode(response.body);
-      List<Booking> bookings =
-          data.map((json) => Booking.fromJson(json)).toList();
+    try {
+      final response = await http.get(
+        Uri.parse('${Config.apiUrl}/bookings?userId=$userId'),
+        headers: {'Content-Type': 'application/json'},
+      );
 
-      bookings.sort((a, b) {
-        return (b.bookingId ?? 0).compareTo(a.bookingId ?? 0);
-      });
-
-      return bookings;
-    } else {
-      throw Exception(
-          'Failed to fetch bookings. Status: ${response.statusCode}');
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body) as List<dynamic>;
+        return data.map((json) => Booking.fromJson(json)).toList()
+          ..sort((a, b) => (b.bookingId ?? 0).compareTo(a.bookingId ?? 0));
+      } else if (response.statusCode == 404) {
+        return [];
+      } else {
+        throw Exception(
+            'Failed to fetch bookings. Status: ${response.statusCode}');
+      }
+    } catch (e) {
+      throw Exception('Failed to fetch bookings: $e');
     }
   }
 }
