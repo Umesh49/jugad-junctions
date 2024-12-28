@@ -2,13 +2,24 @@ const express = require('express');
 const { runQuery, getRows } = require('../database');
 const router = express.Router();
 
-// Get all task photos
+// Get all task photos for a specific bookingId
 router.get('/task-photos', async (req, res) => {
+  const { bookingId } = req.query;  // Extract bookingId from the query parameters
+
+  if (!bookingId) {
+    return res.status(400).json({ message: 'bookingId is required' });
+  }
+
   try {
-    const photos = await getRows('SELECT * FROM taskPhotos');
-    res.status(200).json(photos);
+    // Fetch task photos based on the bookingId
+    const photos = await getRows('SELECT * FROM taskPhotos WHERE bookingId = ?', [bookingId]);
+    if (photos.length === 0) {
+      return res.status(200).json([]);  // If no photos found, return an empty array
+    }
+    res.status(200).json(photos);  // Send the task photos in response
   } catch (err) {
-    res.status(500).json({ message: 'Error fetching task photos', error: err });
+    console.error(err);
+    res.status(500).json({ message: 'Error fetching task photos', error: err.message });
   }
 });
 

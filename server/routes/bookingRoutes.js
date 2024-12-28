@@ -2,6 +2,37 @@ const express = require('express');
 const { runQuery, getRows } = require('../database');
 const router = express.Router();
 
+router.get('/bookings/:bookingId', async (req, res) => {
+  const { bookingId } = req.params;
+
+  try {
+    const query = `
+      SELECT b.bookingId, b.userId, b.providerId, b.serviceId, b.bookingDate, b.status,
+             b.totalPrice, b.time, b.addressId, b.scheduleId,
+             s.name AS serviceName, sp.name AS providerName,
+             strftime('%Y-%m-%dT%H:%M:%S', b.bookingDate) AS bookingDate
+      FROM bookings b
+      LEFT JOIN services s ON b.serviceId = s.serviceId
+      LEFT JOIN serviceProviders sp ON b.providerId = sp.providerId
+      WHERE b.bookingId = ?
+    `;
+
+    const [booking] = await getRows(query, [bookingId]);
+
+    if (!booking) {
+      return res.status(404).json({ message: 'Booking not found' });
+    }
+
+    res.status(200).json(booking);
+  } catch (err) {
+    console.error('Error fetching booking:', err);
+    res.status(500).json({
+      message: 'Error fetching booking',
+      error: err.message
+    });
+  }
+});
+
 // POST create a new booking
 router.post('/bookings', async (req, res) => {
   const { userId, providerId, serviceId, bookingDate, totalPrice, status, time, addressId, scheduleId } = req.body;

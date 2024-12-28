@@ -131,16 +131,17 @@ const createTables = [
      );`,
 
     `CREATE TABLE ratingReviews (
-      reviewId INTEGER PRIMARY KEY AUTOINCREMENT,
-      bookingId INTEGER NOT NULL,
-      providerId INTEGER NOT NULL,
-      userId INTEGER NOT NULL,
-      rating REAL NOT NULL,
-      reviewText TEXT,
-      createdAt DATETIME DEFAULT CURRENT_TIMESTAMP,
-      FOREIGN KEY (bookingId) REFERENCES bookings(bookingId),
-      FOREIGN KEY (providerId) REFERENCES serviceProviders(providerId),
-      FOREIGN KEY (userId) REFERENCES users(userId)
+       reviewId INTEGER PRIMARY KEY AUTOINCREMENT,
+       bookingId INTEGER NOT NULL,
+       providerId INTEGER NOT NULL,
+       userId INTEGER NOT NULL,
+       rating REAL NOT NULL,
+       reviewText TEXT,
+       createdAt DATETIME DEFAULT CURRENT_TIMESTAMP,
+       FOREIGN KEY (bookingId) REFERENCES bookings(bookingId),
+       FOREIGN KEY (providerId) REFERENCES serviceProviders(providerId),
+       FOREIGN KEY (userId) REFERENCES users(userId),
+       UNIQUE (bookingId)
     );`,
 
     `CREATE TABLE taskPhotos (

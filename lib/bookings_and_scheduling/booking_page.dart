@@ -212,11 +212,13 @@ class _BookingsPageState extends State<BookingsPage> {
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
                   _buildActionButton(LucideIcons.fileText, 'View Details', () {
+                    print(
+                        'Navigating to BookingDetailsPage with bookingId: ${booking.bookingId}');
                     Navigator.push(
                       context,
                       MaterialPageRoute(
                         builder: (context) => BookingDetailsPage(
-                          bookingId: booking.bookingId.toString(),
+                          bookingId: booking.bookingId!,
                           userId: widget.userId,
                         ),
                       ),
