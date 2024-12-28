@@ -10,7 +10,7 @@ const db = new sqlite3.Database('./database.db', (err) => {
   const insertData = [
     // Users
     `INSERT INTO users (name, email, phone, password, imageUrl) VALUES
-         ('John Doe', 'john.doe@example.com', '555-1234', 'password123', 'uploads/profiles/face6.png'),
+         ('John Doe', 'u@gmail.com', '555-1234', '123456', 'uploads/profiles/face6.png'),
          ('Jane Smith', 'jane.smith@example.com', '555-5678', 'password456', 'uploads/profiles/face7.png'),
          ('Michael Johnson', 'michael.johnson@example.com', '555-8765', 'password789', 'uploads/profiles/face8.png'),
          ('Sarah Lee', 'sarah.lee@example.com', '555-4321', 'password101', 'uploads/profiles/face9.png'),

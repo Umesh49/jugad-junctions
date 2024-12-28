@@ -3,10 +3,10 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:jugad_junction/theme/theme.dart';
+import 'package:jugad_junction/util/register_page.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../bottom_nav_bar.dart';
-import '../components/premium_button.dart';
 import '../components/premium_card.dart';
 import '../components/premium_textfield.dart';
 import '../config.dart';
@@ -19,43 +19,16 @@ class LoginPage extends StatefulWidget {
   _LoginPageState createState() => _LoginPageState();
 }
 
-class _LoginPageState extends State<LoginPage>
-    with SingleTickerProviderStateMixin {
+class _LoginPageState extends State<LoginPage> {
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
   bool _isLoading = false;
   bool _obscurePassword = true;
-  late AnimationController _animationController;
-  late Animation<double> _fadeAnimation;
-
-  @override
-  void initState() {
-    super.initState();
-    _animationController = AnimationController(
-      vsync: this,
-      duration: AppTheme.mediumAnimationDuration,
-    );
-    _fadeAnimation =
-        Tween<double>(begin: 0.0, end: 1.0).animate(_animationController);
-    _animationController.forward();
-  }
-
-  @override
-  void dispose() {
-    _animationController.dispose();
-    _emailController.dispose();
-    _passwordController.dispose();
-    super.dispose();
-  }
 
   Future<void> _login(BuildContext context) async {
     if (_emailController.text.isEmpty || _passwordController.text.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text("Please enter email and password"),
-          backgroundColor: AppTheme.errorColor,
-        ),
-      );
+      _showSnackBar(
+          context, "Please enter email and password", AppTheme.errorColor);
       return;
     }
 
@@ -64,23 +37,16 @@ class _LoginPageState extends State<LoginPage>
     try {
       final response = await http.post(
         Uri.parse('${Config.apiUrl}/login'),
-        body: json.encode({
-          'email': _emailController.text,
-          'password': _passwordController.text,
-        }),
         headers: {'Content-Type': 'application/json'},
+        body: json.encode({
+          'email': _emailController.text.trim(),
+          'password': _passwordController.text.trim(),
+        }),
       );
 
       if (response.statusCode == 200) {
         final Map<String, dynamic> data = json.decode(response.body);
-        final user = User(
-          userId: data['userId'],
-          name: data['name'],
-          email: data['email'],
-          phone: data['phone'],
-          createdAt: DateTime.parse(data['createdAt']),
-          updatedAt: DateTime.parse(data['updatedAt']),
-        );
+        final user = User.fromJson(data['user']);
 
         Navigator.pushReplacement(
           context,
@@ -89,23 +55,22 @@ class _LoginPageState extends State<LoginPage>
           ),
         );
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text("Invalid email or password"),
-            backgroundColor: AppTheme.errorColor,
-          ),
-        );
+        _showSnackBar(
+            context, "Invalid email or password", AppTheme.errorColor);
       }
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text("Error: $e"),
-          backgroundColor: AppTheme.errorColor,
-        ),
-      );
+      _showSnackBar(
+          context, "An error occurred. Please try again.", AppTheme.errorColor);
     } finally {
       setState(() => _isLoading = false);
     }
+  }
+
+  void _showSnackBar(
+      BuildContext context, String message, Color backgroundColor) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), backgroundColor: backgroundColor),
+    );
   }
 
   @override
@@ -123,19 +88,16 @@ class _LoginPageState extends State<LoginPage>
           child: SingleChildScrollView(
             child: Padding(
               padding: const EdgeInsets.all(AppTheme.largeSpacing),
-              child: FadeTransition(
-                opacity: _fadeAnimation,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const SizedBox(height: AppTheme.largeSpacing * 2),
-                    _buildHeader(),
-                    const SizedBox(height: AppTheme.largeSpacing * 2),
-                    _buildLoginForm(context),
-                    const SizedBox(height: AppTheme.largeSpacing),
-                    _buildFooter(context),
-                  ],
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SizedBox(height: AppTheme.largeSpacing * 2),
+                  _buildHeader(),
+                  const SizedBox(height: AppTheme.largeSpacing * 2),
+                  _buildLoginForm(context),
+                  const SizedBox(height: AppTheme.largeSpacing),
+                  _buildFooter(context),
+                ],
               ),
             ),
           ),
@@ -192,56 +154,25 @@ class _LoginPageState extends State<LoginPage>
                 color: AppTheme.accentColor,
               ),
               onPressed: () {
-                setState(() {
-                  _obscurePassword = !_obscurePassword;
-                });
+                setState(() => _obscurePassword = !_obscurePassword);
               },
             ),
           ),
           const SizedBox(height: AppTheme.largeSpacing),
-          PremiumButton(
-            text: 'LOGIN',
-            onPressed: () => _login(context),
-            isLoading: _isLoading,
-          ),
-          const SizedBox(height: AppTheme.mediumSpacing),
-          _buildSocialLoginButtons(context),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSocialLoginButtons(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        _buildSocialLoginButton(LucideIcons.facebook, Colors.blue, context),
-        const SizedBox(width: AppTheme.mediumSpacing),
-        _buildSocialLoginButton(LucideIcons.twitter, Colors.lightBlue, context),
-        const SizedBox(width: AppTheme.mediumSpacing),
-        _buildSocialLoginButton(LucideIcons.github, Colors.black, context),
-      ],
-    );
-  }
-
-  Widget _buildSocialLoginButton(
-      IconData icon, Color color, BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: color.withAlpha(26),
-      ),
-      child: IconButton(
-        icon: Icon(icon, color: color),
-        onPressed: () {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content:
-                  Text('Feature coming soon: Show navbar for social login'),
-              backgroundColor: AppTheme.infoColor,
+          ElevatedButton(
+            onPressed: _isLoading ? null : () => _login(context),
+            child: _isLoading
+                ? CircularProgressIndicator(color: Colors.white)
+                : Text('LOGIN', style: TextStyle(fontSize: 16)),
+            style: ElevatedButton.styleFrom(
+              padding: EdgeInsets.symmetric(vertical: 16),
+              backgroundColor: AppTheme.primaryColor,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
             ),
-          );
-        },
+          ),
+        ],
       ),
     );
   }
@@ -255,9 +186,10 @@ class _LoginPageState extends State<LoginPage>
           style: AppTheme.textTheme.bodyMedium?.copyWith(color: Colors.white),
         ),
         TextButton(
-          onPressed: () {
-            Navigator.pushNamed(context, '/register');
-          },
+          onPressed: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => RegisterPage()),
+          ),
           child: Text(
             'Register',
             style: AppTheme.textTheme.bodyMedium?.copyWith(
