@@ -11,16 +11,16 @@ import '../theme/theme.dart';
 import '../user_section/help_support_page.dart';
 import 'booking_details_page.dart';
 
-class BookingPaymentPage extends StatefulWidget {
+class BookingsPage extends StatefulWidget {
   final int userId;
 
-  const BookingPaymentPage({Key? key, required this.userId}) : super(key: key);
+  const BookingsPage({Key? key, required this.userId}) : super(key: key);
 
   @override
-  _BookingPaymentPageState createState() => _BookingPaymentPageState();
+  _BookingsPageState createState() => _BookingsPageState();
 }
 
-class _BookingPaymentPageState extends State<BookingPaymentPage> {
+class _BookingsPageState extends State<BookingsPage> {
   late Future<List<Booking>> _bookingsFuture;
 
   @override
@@ -63,9 +63,9 @@ class _BookingPaymentPageState extends State<BookingPaymentPage> {
         SliverAppBar(
           backgroundColor:
               AppTheme.primaryColor, // Use primary color for AppBar
-          title: Text('Bookings & Payments',
-              style: AppTheme.textTheme.headlineSmall
-                  ?.copyWith(color: Colors.white)),
+          title: Text(
+            'Bookings',
+          ),
           floating: true,
         ),
         SliverPadding(
