@@ -265,13 +265,20 @@ class _BookingPaymentPageState extends State<BookingPaymentPage> {
     );
   }
 
-  // Fetch bookings data from API
+// Fetch bookings data from API
   Future<List<Booking>> fetchBookings(int userId) async {
     final response =
         await http.get(Uri.parse('${Config.apiUrl}/bookings?userId=$userId'));
     if (response.statusCode == 200) {
       List<dynamic> data = json.decode(response.body);
-      return data.map((json) => Booking.fromJson(json)).toList();
+      List<Booking> bookings =
+          data.map((json) => Booking.fromJson(json)).toList();
+
+      bookings.sort((a, b) {
+        return (b.bookingId ?? 0).compareTo(a.bookingId ?? 0);
+      });
+
+      return bookings;
     } else {
       throw Exception(
           'Failed to fetch bookings. Status: ${response.statusCode}');

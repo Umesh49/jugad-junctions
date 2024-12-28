@@ -69,7 +69,7 @@ router.post('/bookings', async (req, res) => {
   }
 });
 
-// GET all payments for a specific user (existing code remains the same)
+// GET all payments for a specific user
 router.get('/bookings', async (req, res) => {
   const { userId, providerId } = req.query;
 
