@@ -25,12 +25,18 @@ class ServiceDetailsPage extends StatefulWidget {
 class _ServiceDetailsPageState extends State<ServiceDetailsPage> {
   late Future<Service> _serviceFuture;
   late Future<List<Service>> _popularServicesFuture;
+  late Future<double> _averageRatingFuture;
+  late Future<Map<int, double>>
+      _popularServicesRatingsFuture; // Ratings for popular services
 
   @override
   void initState() {
     super.initState();
     _serviceFuture = fetchServiceDetails();
     _popularServicesFuture = fetchPopularServices();
+    _averageRatingFuture = fetchAverageRating(widget.serviceId);
+    _popularServicesRatingsFuture =
+        fetchPopularServicesRatings(); // Initialize the ratings
   }
 
   Future<Service> fetchServiceDetails() async {
@@ -64,6 +70,44 @@ class _ServiceDetailsPageState extends State<ServiceDetailsPage> {
       }
     } catch (e) {
       throw Exception('Error fetching popular services: $e');
+    }
+  }
+
+  Future<double> fetchAverageRating(int serviceId) async {
+    try {
+      final response =
+          await http.get(Uri.parse('${Config.apiUrl}/services/$serviceId'));
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        return data['data']['averageRating'] ?? 0.0;
+      } else {
+        throw Exception('Failed to load rating');
+      }
+    } catch (e) {
+      print('Error fetching rating: $e');
+      return 0.0;
+    }
+  }
+
+  Future<Map<int, double>> fetchPopularServicesRatings() async {
+    try {
+      final popularServices = await fetchPopularServices();
+      final ratings = <int, double>{};
+      for (var service in popularServices) {
+        final response = await http.get(
+          Uri.parse('${Config.apiUrl}/services/${service.serviceId}'),
+        );
+        if (response.statusCode == 200) {
+          final data = json.decode(response.body);
+          ratings[service.serviceId!] = data['data']['averageRating'] ?? 0.0;
+        } else {
+          ratings[service.serviceId!] = 0.0;
+        }
+      }
+      return ratings;
+    } catch (e) {
+      print('Error fetching ratings for popular services: $e');
+      return {};
     }
   }
 
@@ -201,15 +245,40 @@ class _ServiceDetailsPageState extends State<ServiceDetailsPage> {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                Row(
-                  children: [
-                    Icon(Icons.star,
-                        color: Colors.amber, size: AppTheme.smallIconSize),
-                    Text(
-                      service.rating.toStringAsFixed(1),
-                      style: AppTheme.textTheme.titleMedium,
-                    ),
-                  ],
+                FutureBuilder<double>(
+                  future: _averageRatingFuture, // Fetch average rating here
+                  builder: (context, ratingSnapshot) {
+                    if (ratingSnapshot.connectionState ==
+                        ConnectionState.waiting) {
+                      return Row(
+                        children: const [
+                          CircularProgressIndicator(),
+                        ],
+                      );
+                    } else if (ratingSnapshot.hasError) {
+                      return Text('Error: ${ratingSnapshot.error}');
+                    } else if (ratingSnapshot.hasData) {
+                      final averageRating = ratingSnapshot.data!;
+                      return Row(
+                        children: [
+                          Icon(Icons.star,
+                              color: Colors.amber,
+                              size: AppTheme.smallIconSize),
+                          Text(
+                            averageRating.toStringAsFixed(1),
+                            style: AppTheme.textTheme.titleMedium,
+                          ),
+                        ],
+                      );
+                    } else {
+                      return Row(
+                        children: const [
+                          Icon(Icons.star, color: Colors.amber),
+                          Text('No Rating'),
+                        ],
+                      );
+                    }
+                  },
                 ),
               ],
             ),
@@ -265,19 +334,34 @@ class _ServiceDetailsPageState extends State<ServiceDetailsPage> {
           return Center(child: Text('Error: ${snapshot.error}'));
         } else if (snapshot.hasData && snapshot.data!.isNotEmpty) {
           final services = snapshot.data!;
-          return GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              crossAxisSpacing: AppTheme.mediumSpacing,
-              mainAxisSpacing: AppTheme.mediumSpacing,
-              childAspectRatio: 0.75,
-            ),
-            itemCount: services.length,
-            itemBuilder: (context, index) {
-              final service = services[index];
-              return _buildPopularServiceCard(service);
+          return FutureBuilder<Map<int, double>>(
+            future: _popularServicesRatingsFuture,
+            builder: (context, ratingsSnapshot) {
+              if (ratingsSnapshot.connectionState == ConnectionState.waiting) {
+                return const Center(child: CircularProgressIndicator());
+              } else if (ratingsSnapshot.hasError) {
+                return Center(child: Text('Error: ${ratingsSnapshot.error}'));
+              } else if (ratingsSnapshot.hasData) {
+                final ratings = ratingsSnapshot.data!;
+                return GridView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    crossAxisSpacing: AppTheme.mediumSpacing,
+                    mainAxisSpacing: AppTheme.mediumSpacing,
+                    childAspectRatio: 0.75,
+                  ),
+                  itemCount: services.length,
+                  itemBuilder: (context, index) {
+                    final service = services[index];
+                    final rating = ratings[service.serviceId];
+                    return _buildPopularServiceCard(service, rating);
+                  },
+                );
+              } else {
+                return const Center(child: Text('No ratings available'));
+              }
             },
           );
         } else {
@@ -287,7 +371,7 @@ class _ServiceDetailsPageState extends State<ServiceDetailsPage> {
     );
   }
 
-  Widget _buildPopularServiceCard(Service service) {
+  Widget _buildPopularServiceCard(Service service, double? rating) {
     return GestureDetector(
       onTap: () {
         Navigator.of(context).push(
@@ -348,7 +432,7 @@ class _ServiceDetailsPageState extends State<ServiceDetailsPage> {
                               color: Colors.amber,
                               size: AppTheme.smallIconSize),
                           Text(
-                            service.rating.toStringAsFixed(1),
+                            rating?.toStringAsFixed(1) ?? 'No Rating',
                             style: AppTheme.textTheme.bodySmall,
                           ),
                         ],

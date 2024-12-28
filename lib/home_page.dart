@@ -50,65 +50,50 @@ class _HomePageState extends State<HomePage> {
       final popularServicesResponse = results[1];
       final pastServicesResponse = results[2];
 
+      // Categories
       if (categoriesResponse.statusCode == 200) {
         final categoriesData = json.decode(categoriesResponse.body);
-        if (categoriesData is List) {
-          setState(() {
-            categories = categoriesData
-                .map((category) => Category.fromJson(category))
-                .toList();
-          });
-        } else if (categoriesData is Map) {
-          setState(() {
-            categories = (categoriesData['data'] as List)
-                .map((category) => Category.fromJson(category))
-                .toList();
-          });
-        } else {
-          throw Exception('Unexpected response format for categories');
-        }
+        setState(() {
+          categories = categoriesData is List
+              ? categoriesData
+                  .map((category) => Category.fromJson(category))
+                  .toList()
+              : (categoriesData['data'] as List)
+                  .map((category) => Category.fromJson(category))
+                  .toList();
+        });
       } else {
         throw Exception('Categories data not found');
       }
 
+      // Popular Services
       if (popularServicesResponse.statusCode == 200) {
         final popularServicesData = json.decode(popularServicesResponse.body);
-        if (popularServicesData is List) {
-          setState(() {
-            popularServices = popularServicesData
-                .map((service) => Service.fromJson(service))
-                .toList();
-          });
-        } else if (popularServicesData is Map) {
-          setState(() {
-            popularServices = (popularServicesData['data'] as List)
-                .map((service) => Service.fromJson(service))
-                .toList();
-          });
-        } else {
-          throw Exception('Unexpected response format for popular services');
-        }
+        setState(() {
+          popularServices = popularServicesData is List
+              ? popularServicesData
+                  .map((service) => Service.fromJson(service))
+                  .toList()
+              : (popularServicesData['data'] as List)
+                  .map((service) => Service.fromJson(service))
+                  .toList();
+        });
       } else {
         throw Exception('Failed to load popular services');
       }
 
+      // Past Services
       if (pastServicesResponse.statusCode == 200) {
         final pastServicesData = json.decode(pastServicesResponse.body);
-        if (pastServicesData is List) {
-          setState(() {
-            pastServices = pastServicesData
-                .map((service) => Service.fromJson(service))
-                .toList();
-          });
-        } else if (pastServicesData is Map) {
-          setState(() {
-            pastServices = (pastServicesData['data'] as List)
-                .map((service) => Service.fromJson(service))
-                .toList();
-          });
-        } else {
-          throw Exception('Unexpected response format for past services');
-        }
+        setState(() {
+          pastServices = pastServicesData is List
+              ? pastServicesData
+                  .map((service) => Service.fromJson(service))
+                  .toList()
+              : (pastServicesData['data'] as List)
+                  .map((service) => Service.fromJson(service))
+                  .toList();
+        });
       } else {
         throw Exception('Failed to load past services');
       }
@@ -125,18 +110,18 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<double> fetchAverageRating(int serviceId) async {
-    final response =
-        await http.get(Uri.parse('${Config.apiUrl}/average-rating/$serviceId'));
-
-    if (response.statusCode == 200) {
-      final data = json.decode(response.body);
-      if (data is Map && data.containsKey('average_rating')) {
-        return data['average_rating']?.toDouble() ?? 0.0;
+    try {
+      final response =
+          await http.get(Uri.parse('${Config.apiUrl}/services/$serviceId'));
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        return data['data']['averageRating'] ?? 0.0;
       } else {
-        throw Exception('Invalid response format');
+        throw Exception('Failed to load rating');
       }
-    } else {
-      throw Exception('Failed to load average rating');
+    } catch (e) {
+      print('Error fetching rating: $e');
+      return 0.0;
     }
   }
 
@@ -352,7 +337,8 @@ class _HomePageState extends State<HomePage> {
               final service = popularServices[index];
 
               return FutureBuilder<double>(
-                future: fetchAverageRating(service.serviceId!),
+                future:
+                    fetchAverageRating(service.serviceId!), // Fetch rating here
                 builder: (context, snapshot) {
                   double averageRating = 0.0;
                   String ratingText = 'No ratings';
