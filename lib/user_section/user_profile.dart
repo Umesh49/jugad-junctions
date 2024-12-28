@@ -1,4 +1,9 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
@@ -94,67 +99,67 @@ class _UserProfilePageState extends State<UserProfilePage>
       _showSuccessMessage('Profile updated successfully');
     } catch (e) {
       setState(() => _isSaving = false);
-      if (e.toString().contains('401')) {
-        _showErrorMessage('Unauthorized access: Please check your session.');
-        print('Unauthorized access attempt: 401');
-      } else {
-        _showErrorMessage('Failed to update profile: $e');
-        print('Error: $e');
+      _showErrorMessage('Failed to update profile: $e');
+    }
+  }
+
+  Future<void> _pickAndUploadProfileImage() async {
+    final ImagePicker picker = ImagePicker();
+    final XFile? image = await picker.pickImage(source: ImageSource.gallery);
+
+    if (image != null) {
+      try {
+        final imageUrl = await uploadProfileImage(image);
+        setState(() {
+          _user = _user.copyWith(imageUrl: imageUrl);
+        });
+        _showSuccessMessage('Profile image updated successfully');
+      } catch (e) {
+        _showErrorMessage('Failed to upload image: $e');
       }
     }
   }
 
-  Future<void> _uploadProfileImage() async {
-    final ImagePicker picker = ImagePicker();
+  Future<String> uploadProfileImage(XFile image) async {
     try {
-      final XFile? image = await picker.pickImage(source: ImageSource.gallery);
-      if (image == null) return;
-
-      setState(() => _isSaving = true);
-      final imageUrl = await _userProfileService.uploadProfileImage(image);
-
-      final updatedUser = User(
-        userId: _user.userId,
-        name: _user.name,
-        email: _user.email,
-        phone: _user.phone,
-        imageUrl: imageUrl,
+      final request = http.MultipartRequest(
+        'POST',
+        Uri.parse('${Config.apiUrl}/upload-profile-image'),
       );
 
-      await _userProfileService.updateUser(_user.userId!, updatedUser);
+      request.files.add(
+        await http.MultipartFile.fromPath(
+          'file',
+          image.path,
+          contentType: MediaType.parse('image/${image.path.split('.').last}'),
+        ),
+      );
 
-      setState(() {
-        _user = updatedUser;
-        _isSaving = false;
-      });
-      _showSuccessMessage('Profile picture updated successfully');
-    } catch (e) {
-      setState(() => _isSaving = false);
-      if (e.toString().contains('401')) {
-        _showErrorMessage('Unauthorized access: Please check your session.');
-        print('Unauthorized access attempt: 401');
+      request.fields['userId'] = widget.userId.toString();
+
+      final response = await request.send();
+      final responseBody = await response.stream.bytesToString();
+      final data = json.decode(responseBody);
+
+      if (response.statusCode == 200) {
+        return data['imageUrl'];
       } else {
-        _showErrorMessage('Failed to upload profile picture: $e');
-        print('Error: $e');
+        throw Exception('Failed to upload image: ${data['message']}');
       }
+    } catch (e) {
+      rethrow;
     }
   }
 
   void _showErrorMessage(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: Colors.red,
-      ),
+      SnackBar(content: Text(message), backgroundColor: Colors.red),
     );
   }
 
   void _showSuccessMessage(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: Colors.green,
-      ),
+      SnackBar(content: Text(message), backgroundColor: Colors.green),
     );
   }
 
@@ -171,9 +176,11 @@ class _UserProfilePageState extends State<UserProfilePage>
         Scaffold(
           backgroundColor: AppTheme.primaryColor,
           appBar: AppBar(
-            title: Text('Profile',
-                style: AppTheme.textTheme.titleLarge
-                    ?.copyWith(color: Colors.white)),
+            title: Text(
+              'Profile',
+              style:
+                  AppTheme.textTheme.titleLarge?.copyWith(color: Colors.white),
+            ),
             backgroundColor: Colors.transparent,
             elevation: 0,
           ),
@@ -199,112 +206,7 @@ class _UserProfilePageState extends State<UserProfilePage>
             ),
           ),
         ),
-        if (_showConfirmDialog)
-          Container(
-            padding: EdgeInsets.all(16.0),
-            color: Colors.black54,
-            child: Center(
-              child: PremiumCard(
-                useGlassmorphism: false,
-                child: Padding(
-                  padding: const EdgeInsets.all(AppTheme.largeSpacing),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'Confirm Update',
-                        style: AppTheme.textTheme.headlineSmall?.copyWith(
-                          color: AppTheme.primaryColor,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 24, // Increased font size for title
-                        ),
-                      ),
-                      const SizedBox(height: AppTheme.mediumSpacing),
-                      Text(
-                        'Are you sure you want to update your profile?',
-                        textAlign: TextAlign.center,
-                        style: AppTheme.textTheme.bodyLarge?.copyWith(
-                          color: AppTheme.secondaryColor,
-                          fontSize:
-                              16, // Adjusted font size for the description
-                        ),
-                      ),
-                      const SizedBox(height: AppTheme.largeSpacing),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                        children: [
-                          OutlinedButton(
-                            onPressed: () {
-                              setState(() => _showConfirmDialog = false);
-                            },
-                            style: OutlinedButton.styleFrom(
-                              backgroundColor: Colors.red,
-                              foregroundColor: Colors.white,
-                              side: const BorderSide(color: Colors.white),
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 24.0,
-                                  vertical: 12.0), // Increased padding
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(
-                                    12.0), // Larger radius for rounded corners
-                              ),
-                              minimumSize:
-                                  Size(140, 50), // Increased button size
-                            ),
-                            child: Text(
-                              'Cancel',
-                              style: AppTheme.textTheme.labelLarge?.copyWith(
-                                fontSize:
-                                    18, // Adjusted font size for the button text
-                                fontWeight:
-                                    FontWeight.w600, // Slightly bolder text
-                              ),
-                            ),
-                          ),
-                          ElevatedButton(
-                            onPressed: _isSaving ? null : _handleConfirmUpdate,
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.green,
-                              foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 24.0,
-                                  vertical: 12.0), // Increased padding
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(
-                                    12.0), // Larger radius for rounded corners
-                              ),
-                              minimumSize:
-                                  Size(140, 50), // Increased button size
-                            ),
-                            child: _isSaving
-                                ? const SizedBox(
-                                    width: 20,
-                                    height: 20,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      valueColor: AlwaysStoppedAnimation<Color>(
-                                          Colors.white),
-                                    ),
-                                  )
-                                : Text(
-                                    'Confirm',
-                                    style:
-                                        AppTheme.textTheme.labelLarge?.copyWith(
-                                      fontSize:
-                                          18, // Adjusted font size for the button text
-                                      fontWeight: FontWeight
-                                          .w600, // Slightly bolder text
-                                    ),
-                                  ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
+        if (_showConfirmDialog) _buildConfirmationDialog(),
       ],
     );
   }
@@ -314,19 +216,17 @@ class _UserProfilePageState extends State<UserProfilePage>
       child: Stack(
         children: [
           CircleAvatar(
-            backgroundColor: Colors.white,
             radius: 60,
-            foregroundImage:
-                _user.imageUrl != null && _user.imageUrl!.isNotEmpty
-                    ? NetworkImage('${Config.apiUrl}/${_user.imageUrl!}')
-                    : const AssetImage('assets/images/default_profile.png')
-                        as ImageProvider,
+            backgroundImage: _user.imageUrl != null &&
+                    _user.imageUrl!.isNotEmpty
+                ? NetworkImage('${Config.apiUrl}/${_user.imageUrl!}')
+                : const AssetImage('assets/images/user.jpeg') as ImageProvider,
           ),
           Positioned(
             right: 0,
             bottom: 0,
             child: GestureDetector(
-              onTap: _uploadProfileImage,
+              onTap: _pickAndUploadProfileImage,
               child: Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
@@ -360,10 +260,8 @@ class _UserProfilePageState extends State<UserProfilePage>
           PremiumTextField(
             label: 'Name',
             controller: _nameController,
-            validator: (value) {
-              if (value?.isEmpty ?? true) return 'Name is required';
-              return null;
-            },
+            validator: (value) =>
+                value?.isEmpty ?? true ? 'Name is required' : null,
           ),
           const SizedBox(height: AppTheme.mediumSpacing),
           PremiumTextField(
@@ -379,10 +277,8 @@ class _UserProfilePageState extends State<UserProfilePage>
           PremiumTextField(
             label: 'Phone',
             controller: _phoneController,
-            validator: (value) {
-              if (value?.isEmpty ?? true) return 'Phone is required';
-              return null;
-            },
+            validator: (value) =>
+                value?.isEmpty ?? true ? 'Phone is required' : null,
           ),
         ],
       ),
@@ -395,29 +291,77 @@ class _UserProfilePageState extends State<UserProfilePage>
       child: ElevatedButton(
         onPressed: _isSaving ? null : _saveUserData,
         style: ElevatedButton.styleFrom(
-          padding: const EdgeInsets.symmetric(
-            vertical: 16,
-            horizontal: 32,
-          ),
+          padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 32),
           backgroundColor: Colors.white,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),
         child: _isSaving
             ? const SizedBox(
                 width: 20,
                 height: 20,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                ),
+                child: CircularProgressIndicator(strokeWidth: 2),
               )
             : Text(
                 'Save Changes',
-                style: AppTheme.textTheme.bodyLarge?.copyWith(
-                  color: AppTheme.primaryColor,
-                ),
+                style: AppTheme.textTheme.bodyLarge
+                    ?.copyWith(color: AppTheme.primaryColor),
               ),
+      ),
+    );
+  }
+
+  Widget _buildConfirmationDialog() {
+    return Container(
+      padding: const EdgeInsets.all(16.0),
+      color: Colors.black54,
+      child: Center(
+        child: PremiumCard(
+          useGlassmorphism: false,
+          child: Padding(
+            padding: const EdgeInsets.all(AppTheme.largeSpacing),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Confirm Update',
+                  style: AppTheme.textTheme.headlineSmall?.copyWith(
+                    color: AppTheme.primaryColor,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: AppTheme.mediumSpacing),
+                Text(
+                  'Are you sure you want to update your profile?',
+                  textAlign: TextAlign.center,
+                  style: AppTheme.textTheme.bodyLarge
+                      ?.copyWith(color: AppTheme.secondaryColor),
+                ),
+                const SizedBox(height: AppTheme.largeSpacing),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    OutlinedButton(
+                      onPressed: () =>
+                          setState(() => _showConfirmDialog = false),
+                      style: OutlinedButton.styleFrom(
+                          backgroundColor: Colors.red,
+                          foregroundColor: Colors.white),
+                      child: Text('Cancel'),
+                    ),
+                    ElevatedButton(
+                      onPressed: _isSaving ? null : _handleConfirmUpdate,
+                      style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.green,
+                          foregroundColor: Colors.white),
+                      child: Text('Confirm'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
