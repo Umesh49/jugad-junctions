@@ -21,14 +21,18 @@ router.get('/payments', async (req, res) => {
   }
 });
 
-// GET a specific payment by ID
 router.get('/payments/:paymentId', async (req, res) => {
   const { paymentId } = req.params;
+  const { userId } = req.query;
+
+  if (!userId) {
+    return res.status(400).json({ message: 'User ID is required' });
+  }
 
   try {
     const payment = await getRows(
-      'SELECT * FROM payments WHERE paymentId = ?',
-      [paymentId]
+      'SELECT * FROM payments WHERE paymentId = ? AND userId = ?',
+      [paymentId, userId]
     );
 
     if (payment.length === 0) {
@@ -38,7 +42,28 @@ router.get('/payments/:paymentId', async (req, res) => {
     res.status(200).json(payment[0]);
   } catch (err) {
     console.error('Error fetching payment:', err);
-    res.status(500).json({ message: 'Error fetching payment details' });
+    res.status(500).json({ message: 'Failed to load payment details' });
+  }
+});
+
+// NEW ROUTE: GET payments by booking ID
+router.get('/payments/booking/:bookingId', async (req, res) => {
+  const { bookingId } = req.params;
+
+  try {
+    const payments = await getRows(
+      'SELECT * FROM payments WHERE bookingId = ? ORDER BY paymentDate DESC',
+      [bookingId]
+    );
+
+    if (payments.length === 0) {
+      return res.status(404).json({ message: 'No payments found for this booking' });
+    }
+
+    res.status(200).json(payments);
+  } catch (err) {
+    console.error('Error fetching payments for booking:', err);
+    res.status(500).json({ message: 'Error fetching payments for booking' });
   }
 });
 
@@ -72,13 +97,12 @@ router.post('/payments', async (req, res) => {
 
     console.log('Payment inserted, result:', result);
 
-    // Update the condition to check for 'id' instead of 'insertId'
     const paymentId = result.id;
     if (paymentId) {
       console.log('Payment successfully created, returning payment ID:', paymentId);
       res.status(201).json({
         paymentId,
-        bookingId: processedBookingId, // Return processed bookingId
+        bookingId: processedBookingId,
         status: status === 'completed' ? 'confirmed' : 'failed'
       });
     } else {
@@ -91,15 +115,20 @@ router.post('/payments', async (req, res) => {
   }
 });
 
+// PUT update payment status
 router.put('/payments/:paymentId', async (req, res) => {
   const { paymentId } = req.params;
   const { status } = req.body;
 
   try {
     // Update the payment status in the payments table
-    await runQuery('UPDATE payments SET status = ? WHERE paymentId = ?', [status, paymentId]);
+    const result = await runQuery('UPDATE payments SET status = ? WHERE paymentId = ?', [status, paymentId]);
 
-    res.status(200).json({ message: 'Payment status updated' });
+    if (result.changes === 0) {
+      return res.status(404).json({ message: 'Payment not found or status not changed' });
+    }
+
+    res.status(200).json({ message: 'Payment status updated successfully' });
   } catch (err) {
     console.error('Error updating payment status:', err);
     res.status(500).json({ message: 'Error updating payment status', error: err.message });

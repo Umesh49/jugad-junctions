@@ -1,17 +1,17 @@
 import 'package:flutter/material.dart';
-import 'package:jugad_junction/bookings_and_scheduling/booking_payment_page.dart';
 import 'package:jugad_junction/home_page.dart';
+import 'package:jugad_junction/payments_and_orders/user_payments.dart';
 import 'package:jugad_junction/theme/theme.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
+import 'bookings_and_scheduling/booking_page.dart';
 import 'category/category_list.dart';
 import 'user_section/profile_page.dart';
 
 class BottomNavBar extends StatefulWidget {
-  final int userId; // Add userId as a parameter to the constructor
+  final int userId; // User ID passed to constructor
 
-  const BottomNavBar(
-      {super.key, required this.userId}); // Pass userId to the constructor
+  const BottomNavBar({super.key, required this.userId});
 
   @override
   State<BottomNavBar> createState() => _BottomNavBarState();
@@ -20,27 +20,28 @@ class BottomNavBar extends StatefulWidget {
 class _BottomNavBarState extends State<BottomNavBar> {
   int _currentIndex = 0;
 
-  // Update _children list to pass userId to each page
+  // List of pages for navigation
   late final List<Widget> _children;
 
   @override
   void initState() {
     super.initState();
     _children = [
-      HomePage(userId: widget.userId), // Pass userId to HomePage
-      CategoryList(
-        userId: widget.userId,
-      ), // Pass userId to CategoryList
-      BookingPaymentPage(
-          userId: widget.userId), // Pass userId to OrderPaymentPage
-      ProfilePage(userId: widget.userId), // Pass userId to ProfilePage
+      HomePage(userId: widget.userId), // Home page
+      CategoryList(userId: widget.userId), // Categories page
+      BookingsPage(userId: widget.userId), // Bookings/Payments page
+      PaymentsPage(userId: widget.userId), // Bookings/Payments page
+      ProfilePage(userId: widget.userId), // Profile page
     ];
   }
 
+  // Handle tab selection
   void onTabTapped(int index) {
-    setState(() {
-      _currentIndex = index;
-    });
+    if (_currentIndex != index) {
+      setState(() {
+        _currentIndex = index;
+      });
+    }
   }
 
   @override
@@ -48,26 +49,29 @@ class _BottomNavBarState extends State<BottomNavBar> {
     return Scaffold(
       body: AnimatedSwitcher(
         duration: const Duration(milliseconds: 500),
-        child: _children[_currentIndex], // Shows the selected page
+        child: _children[_currentIndex], // Display the current selected page
       ),
       bottomNavigationBar: BottomNavigationBar(
-        onTap: onTabTapped,
+        onTap: onTabTapped, // Tab selection handler
         currentIndex: _currentIndex,
         selectedItemColor: AppTheme.primaryColor,
         unselectedItemColor: AppTheme.textColorLight,
         backgroundColor: AppTheme.backgroundColor,
         type: BottomNavigationBarType.fixed,
-        elevation: 10.0, // Adds shadow for visual depth
+        elevation: 10.0, // Add shadow to give depth
         items: [
           _buildNavItem(LucideIcons.home, 'Home', 0),
           _buildNavItem(LucideIcons.grid, 'Categories', 1),
-          _buildNavItem(LucideIcons.clipboardList, 'Orders', 2),
-          _buildNavItem(LucideIcons.user, 'Profile', 3),
+          _buildNavItem(LucideIcons.clipboardList, 'Bookings', 2),
+          _buildNavItem(LucideIcons.creditCard, 'Payments',
+              3), // Updated icon for Payments
+          _buildNavItem(LucideIcons.user, 'Profile', 4),
         ],
       ),
     );
   }
 
+  // Utility method to create each BottomNavigationBarItem
   BottomNavigationBarItem _buildNavItem(
       IconData icon, String label, int index) {
     return BottomNavigationBarItem(

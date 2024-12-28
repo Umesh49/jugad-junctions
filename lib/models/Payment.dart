@@ -4,7 +4,7 @@ class Payment {
   final int? paymentId;
   final int? bookingId;
   final int? userId;
-  final DateTime paymentDate;
+  final DateTime? paymentDate; // Nullable date in case it's missing
   final double amount;
   final String status;
   final String paymentMethod;
@@ -15,7 +15,7 @@ class Payment {
     this.paymentId,
     required this.bookingId,
     required this.userId,
-    required this.paymentDate,
+    this.paymentDate,
     required this.amount,
     required this.status,
     required this.paymentMethod,
@@ -53,7 +53,7 @@ class Payment {
       'paymentId': paymentId,
       'bookingId': bookingId,
       'userId': userId,
-      'paymentDate': paymentDate.toIso8601String(),
+      'paymentDate': paymentDate?.toIso8601String(), // Handling nullable date
       'amount': amount,
       'status': status,
       'paymentMethod': paymentMethod,
@@ -62,8 +62,10 @@ class Payment {
     };
   }
 
-  static DateTime _parseDate(String? dateStr) {
-    if (dateStr == null) throw FormatException('Date string is null');
+  // Parse a nullable date string
+  static DateTime? _parseDate(String? dateStr) {
+    if (dateStr == null || dateStr.isEmpty) return null;
+
     final List<DateFormat> formatters = [
       DateFormat("yyyy-MM-dd'T'HH:mm:ss"),
       DateFormat("yyyy-MM-dd HH:mm:ss"),
@@ -79,5 +81,19 @@ class Payment {
       }
     }
     throw FormatException('Invalid date format: $dateStr');
+  }
+
+  // Get formatted date for display
+  String get formattedDate {
+    if (paymentDate == null) return 'N/A';
+    final DateFormat dateFormat = DateFormat('yyyy-MM-dd');
+    return dateFormat.format(paymentDate!);
+  }
+
+  // Get formatted time for display
+  String get formattedTime {
+    if (paymentDate == null) return 'N/A';
+    final DateFormat timeFormat = DateFormat('HH:mm');
+    return timeFormat.format(paymentDate!);
   }
 }
