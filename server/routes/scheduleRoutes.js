@@ -16,12 +16,11 @@ router.get('/schedules', async (req, res) => {
     );
 
     if (schedules.length === 0) {
-      // Create a new schedule entry for this date with all slots available
       const emptySlots = Array(12).fill(false);
       const newSchedule = {
         providerId: parseInt(providerId),
         availableDate: date,
-        slots: JSON.stringify(emptySlots)
+        slots: JSON.stringify(emptySlots),
       };
 
       const result = await runQuery(
@@ -29,23 +28,22 @@ router.get('/schedules', async (req, res) => {
         [newSchedule.providerId, newSchedule.availableDate, newSchedule.slots]
       );
 
-      return res.status(200).json([{
-        scheduleId: result.lastID,
-        ...newSchedule,
-        slots: emptySlots
-      }]);
+      return res.status(200).json([
+        {
+          scheduleId: result.insertId,
+          ...newSchedule,
+          slots: emptySlots,
+        },
+      ]);
     }
 
-    const parsedSchedules = schedules.map(schedule => ({
+    const parsedSchedules = schedules.map((schedule) => ({
       ...schedule,
-      slots: JSON.parse(schedule.slots).map(slot =>
-        typeof slot === 'string' ? slot.toLowerCase() === 'true' : slot
-      )
+      slots: JSON.parse(schedule.slots),
     }));
 
     res.status(200).json(parsedSchedules);
   } catch (err) {
-    console.error('Error fetching schedules:', err);
     res.status(500).json({ message: 'Error fetching schedules', error: err.message });
   }
 });
@@ -68,9 +66,7 @@ router.post('/book-slot', async (req, res) => {
     }
 
     const schedule = schedules[0];
-    const slots = JSON.parse(schedule.slots).map(slot =>
-      typeof slot === 'string' ? slot.toLowerCase() === 'true' : slot
-    );
+    const slots = JSON.parse(schedule.slots);
 
     if (slots[slotIndex]) {
       return res.status(400).json({ message: 'Slot is already booked' });
@@ -85,10 +81,9 @@ router.post('/book-slot', async (req, res) => {
 
     res.status(200).json({
       message: 'Slot booked successfully',
-      updatedSlots: slots
+      updatedSlots: slots,
     });
   } catch (err) {
-    console.error('Error booking slot:', err);
     res.status(500).json({ message: 'Error booking slot', error: err.message });
   }
 });
