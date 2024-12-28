@@ -55,4 +55,26 @@ class User {
       'addresses': addresses.map((address) => address.toJson()).toList(),
     };
   }
+
+  User copyWith({
+    int? userId,
+    String? name,
+    String? email,
+    String? phone,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    String? imageUrl,
+    List<Address>? addresses,
+  }) {
+    return User(
+      userId: userId ?? this.userId,
+      name: name ?? this.name,
+      email: email ?? this.email,
+      phone: phone ?? this.phone,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      imageUrl: imageUrl ?? this.imageUrl,
+      addresses: addresses ?? this.addresses,
+    );
+  }
 }

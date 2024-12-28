@@ -10,41 +10,52 @@ const router = express.Router();
 // Enable CORS for all origins
 router.use(cors());
 
-// Configure multer with file size and type validation
 const storage = multer.diskStorage({
-  destination: async (req, file, cb) => {
-    const uploadDir = 'uploads/profiles/';
-    try {
-      await fs.mkdir(uploadDir, { recursive: true });
-      cb(null, uploadDir);
-    } catch (error) {
-      cb(error, null);
-    }
+  destination: (req, file, cb) => {
+    // Create uploads directory if it doesn't exist
+    const uploadDir = path.join(__dirname, '..', 'uploads', 'profiles');
+    fs.mkdir(uploadDir, { recursive: true })
+      .then(() => cb(null, uploadDir))
+      .catch(err => cb(err));
   },
   filename: (req, file, cb) => {
-    const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1E9)}`;
-    cb(null, `profile-${uniqueSuffix}${path.extname(file.originalname)}`);
+    const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1e9)}${path.extname(file.originalname)}`;
+    cb(null, uniqueSuffix);
   }
 });
-
 const fileFilter = (req, file, cb) => {
-  const allowedTypes = ['image/jpeg', 'image/png', 'image/gif'];
-  if (allowedTypes.includes(file.mimetype)) {
-    cb(null, true);
-  } else {
-    cb(new Error('Invalid file type. Only JPEG, PNG, and GIF are allowed.'), false);
+  console.log('Uploaded file:', file);
+  console.log('MIME type:', file.mimetype);
+
+  const validImageTypes = [
+    'image/jpeg',
+    'image/png',
+    'image/gif',
+    'image/webp',
+    'image/svg+xml',
+    'image/jpg'
+  ];
+
+  if (!file) {
+    return cb(new Error('No file uploaded'), false);
   }
+
+  if (validImageTypes.includes(file.mimetype.toLowerCase())) {
+    return cb(null, true);
+  }
+
+  cb(new Error('Invalid file type. Only image files (JPEG, PNG, GIF, WebP, SVG) are allowed.'), false);
 };
 
 const upload = multer({
-  storage: storage,
+  storage,
   limits: {
-    fileSize: 5 * 1024 * 1024 // 5MB
+    fileSize: 5 * 1024 * 1024, // 5MB
   },
-  fileFilter: fileFilter
+  fileFilter
 });
 
-// GET user by userId (public access)
+// GET user by userId
 router.get('/users/:userId', async (req, res) => {
   const { userId } = req.params;
 
@@ -53,13 +64,12 @@ router.get('/users/:userId', async (req, res) => {
   }
 
   try {
-    const userQuery = `
-      SELECT u.userId, u.name, u.email, u.phone, u.imageUrl,
-             u.createdAt, u.updatedAt
-      FROM users u
-      WHERE u.userId = ?`;
+    const query = `
+      SELECT userId, name, email, phone, imageUrl, createdAt, updatedAt
+      FROM users
+      WHERE userId = ?`;
 
-    const user = await getRows(userQuery, [userId]);
+    const user = await getRows(query, [userId]);
 
     if (user.length === 0) {
       return res.status(404).json({ message: 'User not found' });
@@ -69,13 +79,13 @@ router.get('/users/:userId', async (req, res) => {
   } catch (err) {
     console.error('Error fetching user:', err);
     res.status(500).json({
-      message: 'Internal server error while fetching user',
+      message: 'Internal server error',
       error: process.env.NODE_ENV === 'development' ? err.message : undefined
     });
   }
 });
 
-// PUT to update user (public access without auth)
+// PUT to update user
 router.put('/users/:userId', async (req, res) => {
   const { userId } = req.params;
   const { name, email, phone, imageUrl } = req.body;
@@ -85,23 +95,22 @@ router.put('/users/:userId', async (req, res) => {
   }
 
   try {
-    const updateQuery = `
+    const query = `
       UPDATE users
-      SET name = ?,
-          email = ?,
-          phone = ?,
-          imageUrl = ?,
-          updatedAt = CURRENT_TIMESTAMP
+      SET name = ?, email = ?, phone = ?, imageUrl = ?, updatedAt = CURRENT_TIMESTAMP
       WHERE userId = ?`;
 
-    const result = await runQuery(updateQuery, [name, email, phone, imageUrl, userId]);
+    const result = await runQuery(query, [name, email, phone, imageUrl, userId]);
 
     if (result.affectedRows === 0) {
       return res.status(404).json({ message: 'User not found' });
     }
 
-    // Fetch and return updated user data
-    const updatedUser = await getRows('SELECT userId, name, email, phone, imageUrl, createdAt, updatedAt FROM users WHERE userId = ?', [userId]);
+    const updatedUser = await getRows(`
+      SELECT userId, name, email, phone, imageUrl, createdAt, updatedAt
+      FROM users
+      WHERE userId = ?`, [userId]);
+
     res.status(200).json({
       message: 'User updated successfully',
       user: updatedUser[0]
@@ -109,33 +118,96 @@ router.put('/users/:userId', async (req, res) => {
   } catch (err) {
     console.error('Error updating user:', err);
     res.status(500).json({
-      message: 'Internal server error while updating user',
+      message: 'Internal server error',
       error: process.env.NODE_ENV === 'development' ? err.message : undefined
     });
   }
 });
 
-// POST to upload profile image (public access without auth)
+
+// POST route for uploading profile image
 router.post('/upload-profile-image', upload.single('file'), async (req, res) => {
   try {
+    // Debugging: Log the uploaded file details
+    console.log('Uploaded file details:', req.file);
+
+    // If file is not uploaded, return an error
     if (!req.file) {
       return res.status(400).json({ message: 'No file uploaded' });
     }
 
-    const baseUrl = `http://${config.serverIP}:${config.port}/uploads/profiles/`;
-    const imageUrl = `${baseUrl}/${req.file.filename}`;
+    const userId = req.body.userId; // Make sure to send userId from client
+    if (!userId) {
+      return res.status(400).json({ message: 'User ID is required' });
+    }
 
+    // Construct the image URL based on the uploaded file
+    const imageUrl = `uploads/profiles/${req.file.filename}`;
+
+    // Debugging: Log the constructed image URL
+    console.log('Constructed image URL:', imageUrl);
+
+    // Update the user's imageUrl in the database
+    const updateQuery = `
+      UPDATE users
+      SET imageUrl = ?, updatedAt = CURRENT_TIMESTAMP
+      WHERE userId = ?
+    `;
+
+    const result = await runQuery(updateQuery, [imageUrl, userId]);
+
+    // Debugging: Log the update result
+    console.log('Update query result:', result);
+
+    // Get the updated user data from the database
+    const userQuery = `
+      SELECT userId, name, email, phone, imageUrl, createdAt, updatedAt
+      FROM users
+      WHERE userId = ?
+    `;
+
+    const updatedUser = await getRows(userQuery, [userId]);
+
+    // If no user is found, return an error
+    if (updatedUser.length === 0) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    // Return success response with updated user data
     res.status(200).json({
-      message: 'Image uploaded successfully',
-      imageUrl: imageUrl
+      message: 'Image uploaded and user updated successfully',
+      imageUrl,
+      user: updatedUser[0],
     });
+
   } catch (err) {
-    console.error('Error uploading image:', err);
+    // Log any errors for debugging
+    console.error('Error in upload-profile-image:', err);
+
+    // Send a 500 error response with the error message for debugging
     res.status(500).json({
-      message: 'Internal server error while uploading image',
-      error: process.env.NODE_ENV === 'development' ? err.message : undefined
+      message: 'Failed to upload image and update user',
+      error: process.env.NODE_ENV === 'development' ? err.message : undefined,
     });
   }
+});
+
+
+// Error handling for Multer
+router.use((err, req, res, next) => {
+  if (err instanceof multer.MulterError) {
+    if (err.code === 'LIMIT_FILE_SIZE') {
+      return res.status(400).json({
+        message: 'File size is too large. Maximum allowed size is 5MB.',
+      });
+    }
+  }
+
+  console.error('Error in file upload:', err);
+  res.status(500).json({
+    message: 'Internal server error',
+    error: process.env.NODE_ENV === 'development' ? err.message : undefined,
+  });
 });
 
 module.exports = router;
