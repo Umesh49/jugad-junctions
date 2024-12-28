@@ -33,7 +33,6 @@ class _ScheduleServicePageState extends State<ScheduleServicePage> {
   TimeOfDay? selectedTime;
   int? selectedAddressId;
   final _formKey = GlobalKey<FormState>();
-
   List<bool> availableSchedules = [];
   bool isLoading = false;
   int? scheduleId;
@@ -59,9 +58,9 @@ class _ScheduleServicePageState extends State<ScheduleServicePage> {
     });
   }
 
-  void _showErrorSnackBar(String message) {
+  void _showSnackBar(String message, [Color color = Colors.red]) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), backgroundColor: Colors.red),
+      SnackBar(content: Text(message), backgroundColor: color),
     );
   }
 
@@ -77,13 +76,11 @@ class _ScheduleServicePageState extends State<ScheduleServicePage> {
               .map((item) => Address.fromJson(item))
               .toList();
         });
-        print('Fetched addresses: $addresses');
       } else {
-        _showErrorSnackBar('Failed to load addresses: ${response.statusCode}');
+        _showSnackBar('Failed to load addresses: ${response.statusCode}');
       }
     } catch (e) {
-      _showErrorSnackBar('Error fetching addresses: $e');
-      print('Error fetching addresses: $e');
+      _showSnackBar('Error fetching addresses: $e');
     }
   }
 
@@ -101,57 +98,52 @@ class _ScheduleServicePageState extends State<ScheduleServicePage> {
             scheduleId = schedule['scheduleId'];
             availableSchedules = List<bool>.from(schedule['slots']);
           });
-          print('Fetched schedules: $availableSchedules');
         } else {
           setState(() {
             scheduleId = null;
             availableSchedules = List.filled(12, false);
           });
-          print('No available schedules found.');
         }
       } else {
-        throw Exception('Failed to load schedules');
+        _showSnackBar('Failed to load schedules');
       }
     } catch (e) {
-      _showErrorSnackBar('Error fetching schedules: $e');
-      print('Error fetching schedules: $e');
+      _showSnackBar('Error fetching schedules: $e');
     }
   }
 
   Future<void> _createSchedule() async {
-    print('Debug values:');
-    print('Selected Address ID: $selectedAddressId');
-    print('Selected Time: $selectedTime');
-    print('Schedule ID: $scheduleId');
-    print('Selected Date: $selectedDate');
-
     if (selectedAddressId == null) {
-      _showErrorSnackBar('Please select an address');
+      _showSnackBar('Please select an address');
       return;
     }
 
     if (selectedTime == null) {
-      _showErrorSnackBar('Please select a time slot');
+      _showSnackBar('Please select a time slot');
       return;
     }
 
     if (scheduleId == null) {
-      _showErrorSnackBar('No schedule available for selected date');
+      _showSnackBar('No schedule available for selected date');
       return;
     }
 
     final slotIndex = selectedTime!.hour - 9;
 
     if (slotIndex < 0 || slotIndex >= availableSchedules.length) {
-      _showErrorSnackBar('Invalid time slot selected');
+      _showSnackBar('Invalid time slot selected');
       return;
     }
 
     if (availableSchedules[slotIndex]) {
-      _showErrorSnackBar(
+      _showSnackBar(
           'This time slot is already booked. Please select another slot.');
       return;
     }
+
+    setState(() {
+      isLoading = true;
+    });
 
     try {
       final response = await http.post(
@@ -163,49 +155,45 @@ class _ScheduleServicePageState extends State<ScheduleServicePage> {
         }),
       );
 
-      print('Schedule response status: ${response.statusCode}');
-      print('Schedule response body: ${response.body}');
-
       if (response.statusCode == 200) {
         final responseData = json.decode(response.body);
-
-        // Handle null values and update slots safely
         final updatedSlots = responseData['updatedSlots'];
+
         if (updatedSlots != null) {
           setState(() {
             availableSchedules = List<bool>.from(updatedSlots);
           });
         }
 
-        // Ensure data passed to the PaymentConfirmationPage is non-null
-        if (selectedAddressId != null && scheduleId != null) {
-          print('Navigating to PaymentConfirmationPage with values: '
-              'AddressId: $selectedAddressId, ScheduleId: $scheduleId');
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => PaymentConfirmationPage(
-                serviceId: widget.serviceId,
-                userId: widget.userId,
-                providerId: widget.providerId,
-                date: _formatDate(selectedDate),
-                time: selectedTime!.format(context),
-                addressId: selectedAddressId!,
-                scheduleId: scheduleId!,
-              ),
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => PaymentConfirmationPage(
+              serviceId: widget.serviceId,
+              userId: widget.userId,
+              providerId: widget.providerId,
+              date: _formatDate(selectedDate),
+              time: selectedTime!.format(context),
+              addressId: selectedAddressId!,
+              scheduleId: scheduleId!,
             ),
-          );
-        } else {
-          _showErrorSnackBar('Error: Missing address or schedule details.');
-        }
+          ),
+        );
       } else {
         final errorData = json.decode(response.body);
-        throw Exception(errorData['message'] ?? 'Failed to create schedule');
+        _showSnackBar(errorData['message'] ?? 'Failed to create schedule');
       }
     } catch (e) {
-      _showErrorSnackBar('Error creating schedule: ${e.toString()}');
-      print('Error creating schedule: ${e.toString()}');
+      _showSnackBar('Error creating schedule: $e');
+    } finally {
+      setState(() {
+        isLoading = false;
+      });
     }
+  }
+
+  String _formatDate(DateTime date) {
+    return "${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}";
   }
 
   @override
@@ -239,14 +227,6 @@ class _ScheduleServicePageState extends State<ScheduleServicePage> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                'Schedule Service',
-                                style: AppTheme.textTheme.headlineSmall
-                                    ?.copyWith(
-                                        color: Colors.white,
-                                        fontWeight: FontWeight.bold),
-                              ),
-                              const SizedBox(height: AppTheme.mediumSpacing),
                               _buildDatePicker(),
                               const SizedBox(height: AppTheme.mediumSpacing),
                               _buildTimePicker(),
@@ -262,25 +242,38 @@ class _ScheduleServicePageState extends State<ScheduleServicePage> {
         ),
       ),
       bottomNavigationBar: Container(
+        color: Color(0xFF2563EB),
         padding: const EdgeInsets.all(16.0),
-        color: const Color(0xFF2563EB),
-        child: PremiumButton(
-          text: 'Proceed to Payment',
+        child: ElevatedButton(
           onPressed: (selectedTime != null &&
                   selectedAddressId != null &&
                   scheduleId != null &&
                   !isLoading)
-              ? () {
-                  _createSchedule();
+              ? () async {
+                  await _createSchedule();
                 }
-              : () {}, // Provide an empty function if the condition is not met
+              : null, // Disable button if conditions are not met
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppTheme.primaryColor.withValues(alpha: 0.3),
+            disabledBackgroundColor:
+                Colors.grey.shade400, // Disabled state color
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(30),
+            ),
+            padding: const EdgeInsets.symmetric(vertical: 15),
+          ),
+          child: isLoading
+              ? const CircularProgressIndicator(
+                  strokeWidth: 2,
+                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                )
+              : const Text(
+                  'Proceed to Payment',
+                  style: TextStyle(fontSize: 18, color: Colors.white),
+                ),
         ),
       ),
     );
-  }
-
-  String _formatDate(DateTime date) {
-    return "${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}";
   }
 
   Widget _buildTimeSlotButton(int index) {
