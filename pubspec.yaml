@@ -24,6 +24,7 @@ dependencies:
   url_launcher:
   cached_network_image:
   mime:
+  flutter_rating_bar:
 
 dev_dependencies:
   flutter_native_splash:

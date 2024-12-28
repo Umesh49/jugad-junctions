@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_rating_bar/flutter_rating_bar.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
@@ -11,7 +12,7 @@ import '../models/ServiceProvider.dart';
 import '../theme/theme.dart';
 
 class BookingDetailsPage extends StatefulWidget {
-  final String bookingId;
+  final int bookingId;
   final int userId;
 
   const BookingDetailsPage({
@@ -24,10 +25,12 @@ class BookingDetailsPage extends StatefulWidget {
   _BookingDetailsPageState createState() => _BookingDetailsPageState();
 }
 
-class _BookingDetailsPageState extends State<BookingDetailsPage>
-    with SingleTickerProviderStateMixin {
+class _BookingDetailsPageState extends State<BookingDetailsPage> {
   late Future<Map<String, dynamic>> _bookingData;
-  bool _isCancelled = false;
+  bool _hasGivenFeedback = false;
+  double _rating = 0.0;
+  String _comment = '';
+  late String bookingStatus;
 
   @override
   void initState() {
@@ -35,9 +38,26 @@ class _BookingDetailsPageState extends State<BookingDetailsPage>
     _bookingData = _fetchAllDetails();
   }
 
+  Future<Map<String, dynamic>> fetchBookingDetails(int bookingId) async {
+    final response =
+        await http.get(Uri.parse('${Config.apiUrl}/bookings/$bookingId'));
+
+    if (response.statusCode == 200) {
+      final data = json.decode(response.body);
+      if (data != null) {
+        print('Booking Data: ${json.encode(data)}');
+        return data;
+      } else {
+        throw Exception('Booking not found');
+      }
+    } else {
+      throw Exception('Failed to load booking details');
+    }
+  }
+
   Future<Map<String, dynamic>> _fetchAllDetails() async {
     try {
-      final bookingResponse = await fetchBookingDetails(widget.userId);
+      final bookingResponse = await fetchBookingDetails(widget.bookingId);
       final providerResponse =
           await fetchProviderDetails(bookingResponse['providerId']);
       final serviceResponse =
@@ -50,22 +70,6 @@ class _BookingDetailsPageState extends State<BookingDetailsPage>
       };
     } catch (e) {
       throw Exception('Failed to load booking details: $e');
-    }
-  }
-
-  Future<Map<String, dynamic>> fetchBookingDetails(int userId) async {
-    final response =
-        await http.get(Uri.parse('${Config.apiUrl}/bookings?userId=$userId'));
-
-    if (response.statusCode == 200) {
-      final List<dynamic> data = json.decode(response.body);
-      if (data.isNotEmpty) {
-        return data.first; // Assuming the first item is the relevant booking
-      } else {
-        throw Exception('No bookings found');
-      }
-    } else {
-      throw Exception('Failed to load booking details');
     }
   }
 
@@ -236,8 +240,7 @@ class _BookingDetailsPageState extends State<BookingDetailsPage>
           final booking = snapshot.data!['booking'];
           final provider = snapshot.data!['provider'] as ServiceProvider;
           final service = snapshot.data!['service'] as Service;
-          final bookingStatus =
-              booking['status'] ?? 'N/A'; // Define bookingStatus here
+          bookingStatus = booking['status'] ?? 'N/A'; // Set status
 
           return Stack(
             children: [
@@ -283,7 +286,12 @@ class _BookingDetailsPageState extends State<BookingDetailsPage>
                         ),
                       ),
                     ),
-                    const SizedBox(height: 16),
+                    if (bookingStatus.toLowerCase() == 'pending' &&
+                        !_hasGivenFeedback)
+                      _buildFeedbackSection(),
+                    if (bookingStatus.toLowerCase() == 'completed' ||
+                        bookingStatus.toLowerCase() == 'in-progress')
+                      _buildPhotoButton(),
                     _buildDetailSection(
                       title: 'Service Details',
                       children: [
@@ -340,7 +348,6 @@ class _BookingDetailsPageState extends State<BookingDetailsPage>
                   ],
                 ),
               ),
-              // Bottom navigation bar inside the builder method
               Padding(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 5, vertical: 16),
@@ -389,9 +396,7 @@ class _BookingDetailsPageState extends State<BookingDetailsPage>
 
     if (photo != null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-            content: Text(
-                'Photo taken successfully. Upload functionality to be implemented.')),
+        SnackBar(content: Text('Photo taken successfully.')),
       );
     }
   }
@@ -415,7 +420,6 @@ class _BookingDetailsPageState extends State<BookingDetailsPage>
               onPressed: () async {
                 Navigator.of(context).pop();
 
-                // Call the cancel booking API
                 try {
                   final response = await http.patch(
                     Uri.parse(
@@ -423,21 +427,15 @@ class _BookingDetailsPageState extends State<BookingDetailsPage>
                   );
 
                   if (response.statusCode == 200) {
-                    // Show success message if cancellation was successful
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(content: Text('Booking cancelled successfully')),
                     );
-                    setState(() {
-                      _isCancelled = true; // Set the cancellation flag
-                    });
                   } else {
-                    // Show error message if cancellation failed
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(content: Text('Failed to cancel booking')),
                     );
                   }
                 } catch (e) {
-                  // Show error message if the API call fails
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(content: Text('Error occurred: $e')),
                   );
@@ -451,13 +449,174 @@ class _BookingDetailsPageState extends State<BookingDetailsPage>
   }
 
   String? _parseDate(String? date) {
-    if (date == null || date.isEmpty) return null;
-
-    DateTime? parsedDate = DateTime.tryParse(date);
-    if (parsedDate == null) {
+    if (date == null) return null;
+    try {
+      final parsedDate = DateTime.parse(date);
+      final formattedDate = DateFormat.yMMMd().format(parsedDate);
+      return formattedDate;
+    } catch (e) {
       return null;
     }
+  }
 
-    return DateFormat('MMM dd, yyyy').format(parsedDate);
+  Widget _buildFeedbackSection() {
+    if (bookingStatus.toLowerCase() != 'pending' || _hasGivenFeedback) {
+      return SizedBox.shrink();
+    }
+
+    return _buildDetailSection(
+      title: 'Feedback',
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Text(
+            'Please share your feedback about the service',
+            style: AppTheme.textTheme.bodyMedium,
+          ),
+        ),
+        ElevatedButton(
+          onPressed: _showFeedbackDialog,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppTheme.primaryColor,
+            padding: EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+          ),
+          child: Text('Give Feedback'),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildPhotoButton() {
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: ElevatedButton(
+        onPressed: _takePhoto,
+        child: const Text('Add Photo'),
+      ),
+    );
+  }
+
+  void _showFeedbackDialog() {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: Text('Service Feedback'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Rate your experience',
+                  style: AppTheme.textTheme.titleMedium,
+                ),
+                SizedBox(height: 16),
+                RatingBar.builder(
+                  initialRating: _rating,
+                  minRating: 1,
+                  direction: Axis.horizontal,
+                  allowHalfRating: true,
+                  itemCount: 5,
+                  itemSize: 40,
+                  itemBuilder: (context, _) => Icon(
+                    Icons.star,
+                    color: Colors.amber,
+                  ),
+                  onRatingUpdate: (rating) {
+                    setState(() {
+                      _rating = rating;
+                    });
+                  },
+                ),
+                SizedBox(height: 16),
+                TextField(
+                  maxLines: 3,
+                  decoration: InputDecoration(
+                    hintText: 'Share your experience...',
+                    border: OutlineInputBorder(),
+                    filled: true,
+                    fillColor: Colors.grey[100],
+                  ),
+                  onChanged: (value) {
+                    setState(() {
+                      _comment = value;
+                    });
+                  },
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                if (_rating > 0 && _comment.isNotEmpty) {
+                  _submitFeedback();
+                  Navigator.pop(context);
+                } else {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('Please provide both rating and comment'),
+                      backgroundColor: Colors.red,
+                    ),
+                  );
+                }
+              },
+              child: Text('Submit'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Future<void> _submitFeedback() async {
+    try {
+      final bookingData = (await _bookingData)['booking'];
+
+      final response = await http.post(
+        Uri.parse('${Config.apiUrl}/ratingReviews'),
+        headers: {'Content-Type': 'application/json'},
+        body: json.encode({
+          'bookingId': widget.bookingId,
+          'providerId': bookingData['providerId'],
+          'userId': widget.userId,
+          'rating': _rating,
+          'reviewText': _comment,
+        }),
+      );
+
+      if (response.statusCode == 201) {
+        setState(() {
+          _hasGivenFeedback = true;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Thank you for your feedback!'),
+            backgroundColor: Colors.green,
+          ),
+        );
+      } else if (response.statusCode == 409) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content:
+                Text('You have already provided feedback for this booking'),
+            backgroundColor: Colors.orange,
+          ),
+        );
+      } else {
+        throw Exception('Failed to submit feedback');
+      }
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Error submitting feedback: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
   }
 }
