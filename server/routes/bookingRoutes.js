@@ -2,7 +2,74 @@ const express = require('express');
 const { runQuery, getRows } = require('../database');
 const router = express.Router();
 
-// GET bookings by userId or providerId
+// POST create a new booking
+router.post('/bookings', async (req, res) => {
+  const { userId, providerId, serviceId, bookingDate, totalPrice, status, time, addressId, scheduleId } = req.body;
+
+  try {
+    // Validate required fields
+    const requiredFields = { userId, providerId, serviceId, bookingDate, totalPrice, status };
+    const missingFields = Object.entries(requiredFields)
+      .filter(([_, value]) => value == null)
+      .map(([key]) => key);
+
+    if (missingFields.length > 0) {
+      return res.status(400).json({
+        message: 'Required fields missing',
+        missingFields
+      });
+    }
+
+    // Additional validation for totalPrice
+    if (totalPrice <= 0) {
+      return res.status(400).json({ message: 'Invalid total price' });
+    }
+
+    // First, insert the booking
+    const insertQuery = `
+      INSERT INTO bookings (
+        userId, providerId, serviceId, bookingDate, totalPrice, status,
+        time, addressId, scheduleId, createdAt
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`;
+
+    await runQuery(insertQuery, [
+      userId, providerId, serviceId, bookingDate, totalPrice, status,
+      time, addressId, scheduleId
+    ]);
+
+    // Immediately get the last inserted ID
+    const [lastIdResult] = await getRows('SELECT last_insert_rowid() as bookingId');
+    const bookingId = lastIdResult.bookingId;
+
+    // Fetch the complete booking record
+    const [newBooking] = await getRows(
+      'SELECT * FROM bookings WHERE bookingId = ?',
+      [bookingId]
+    );
+
+    if (!newBooking) {
+      throw new Error('Failed to retrieve created booking');
+    }
+
+    // Log the created booking with the ID
+    console.log('New booking created:', { bookingId, ...newBooking });
+
+    // Return the complete booking data including the ID
+    res.status(201).json({
+      bookingId,
+      ...newBooking
+    });
+
+  } catch (err) {
+    console.error('Error creating booking:', err);
+    res.status(500).json({
+      message: 'Error creating booking',
+      error: err.message
+    });
+  }
+});
+
+// GET all payments for a specific user (existing code remains the same)
 router.get('/bookings', async (req, res) => {
   const { userId, providerId } = req.query;
 
@@ -40,63 +107,6 @@ router.get('/bookings', async (req, res) => {
   } catch (err) {
     console.error('Error fetching bookings:', err);
     res.status(500).json({ message: 'Error fetching bookings', error: err });
-  }
-});
-
-// POST create a new booking
-router.post('/bookings', async (req, res) => {
-  const { userId, providerId, serviceId, bookingDate, totalPrice, status, time, addressId, scheduleId } = req.body;
-
-  try {
-    // Validate required fields
-    const requiredFields = { userId, providerId, serviceId, bookingDate, totalPrice, status };
-    const missingFields = Object.entries(requiredFields)
-      .filter(([_, value]) => value == null)
-      .map(([key]) => key);
-
-    if (missingFields.length > 0) {
-      return res.status(400).json({
-        message: 'Required fields missing',
-        missingFields
-      });
-    }
-
-    // Additional validation for totalPrice
-    if (totalPrice <= 0) {
-      return res.status(400).json({ message: 'Invalid total price' });
-    }
-
-    const result = await runQuery(
-      `INSERT INTO bookings (
-        userId, providerId, serviceId, bookingDate, totalPrice, status,
-        time, addressId, scheduleId, createdAt
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`,
-      [userId, providerId, serviceId, bookingDate, totalPrice, status, time, addressId, scheduleId]
-    );
-
-    const newBooking = {
-      bookingId: result.insertId,
-      userId,
-      providerId,
-      serviceId,
-      bookingDate,
-      totalPrice,
-      status,
-      time,
-      addressId,
-      scheduleId,
-      createdAt: new Date().toISOString()
-    };
-
-    console.log('New booking created:', newBooking);
-
-    res.status(201).json(newBooking);
-  } catch (err) {
-    console.error('Error creating booking:', err);
-    res.status(500).json({
-      message: 'Error creating booking',
-      error: err.message
-    });
   }
 });
 

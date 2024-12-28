@@ -66,21 +66,156 @@ class _PaymentConfirmationPageState extends State<PaymentConfirmationPage> {
     super.dispose();
   }
 
+  Future<void> _handlePaymentSuccess(PaymentSuccessResponse response) async {
+    if (_isProcessing) return;
+    setState(() => _isProcessing = true);
+
+    try {
+      // Get and validate payment details
+      print('Fetching payment details...');
+      final paymentDetails = await paymentDetailsFuture;
+      print('Payment details fetched: $paymentDetails');
+      final paymentBreakdown = paymentDetails['paymentBreakdown'] ?? {};
+      final totalAmount = paymentBreakdown['totalAmount'] ?? 0.0;
+      print('Total amount: $totalAmount');
+
+      // Validate widget parameters with null checks
+      print('Validating widget parameters...');
+      if (widget.userId == 0 ||
+          widget.serviceId == 0 ||
+          widget.providerId == 0 ||
+          widget.date.isEmpty ||
+          widget.time.isEmpty ||
+          widget.addressId == 0 ||
+          widget.scheduleId == 0) {
+        throw Exception('Invalid data in widget parameters');
+      }
+      print('Widget parameters valid.');
+
+      // Create booking with null checks
+      print('Creating booking...');
+      final bookingData = await _createBooking(totalAmount);
+      print('Booking data: $bookingData');
+      if (bookingData == null || bookingData['bookingId'] == null) {
+        throw Exception('Failed to create booking');
+      }
+
+      _bookingId = bookingData['bookingId'] is String
+          ? int.tryParse(bookingData['bookingId']) ?? 0
+          : bookingData['bookingId'] ?? 0;
+      print('Booking ID: $_bookingId');
+
+      if (_bookingId == 0) throw Exception('Invalid Booking ID');
+
+      // Handle payment
+      final paymentId = response.paymentId ?? '';
+      print('Payment ID: $paymentId');
+      if (paymentId.isEmpty) throw Exception('Payment ID is missing');
+
+      print('Creating payment...');
+      final paymentData = await _createPayment(
+        totalAmount,
+        paymentId,
+        isSuccessful: true,
+      );
+      print('Payment data: $paymentData');
+
+      if (paymentData == null || paymentData['paymentId'] == null) {
+        throw Exception('Failed to create payment');
+      }
+
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (context) => PaymentSuccessPage(
+            userId: widget.userId,
+            amount: totalAmount,
+            bookingId: _bookingId!,
+            paymentId: paymentData['paymentId'],
+            serviceId: widget.serviceId,
+            providerId: widget.providerId,
+            paymentDate: DateTime.now().toString(),
+            status: 'completed',
+            paymentMethod: 'Razorpay',
+            transactionId: paymentId,
+          ),
+        ),
+      );
+    } catch (e, stackTrace) {
+      print('Payment processing error: $e');
+      print('Stack trace: $stackTrace');
+      _handlePaymentError(PaymentFailureResponse(
+        500,
+        'Payment processing failed: $e',
+        {},
+      ));
+    } finally {
+      setState(() => _isProcessing = false);
+    }
+  }
+
+  Future<Map<String, dynamic>> _createBooking(double totalAmount) async {
+    try {
+      // Validate all required parameters
+      final userId = widget.userId ?? 0;
+      final serviceId = widget.serviceId ?? 0;
+      final providerId = widget.providerId ?? 0;
+      final date = widget.date ?? '';
+      final time = widget.time ?? '';
+      final addressId = widget.addressId ?? 0;
+      final scheduleId = widget.scheduleId ?? 0;
+
+      if ([userId, serviceId, providerId, date, time, addressId, scheduleId]
+              .contains(0) ||
+          totalAmount <= 0) {
+        throw Exception('Invalid booking data');
+      }
+
+      final response = await http.post(
+        Uri.parse('${Config.apiUrl}/bookings'),
+        headers: {"Content-Type": "application/json"},
+        body: json.encode({
+          "userId": userId,
+          "serviceId": serviceId,
+          "providerId": providerId,
+          "bookingDate": date,
+          "status": "pending",
+          "totalPrice": totalAmount,
+          "time": time,
+          "addressId": addressId,
+          "scheduleId": scheduleId,
+        }),
+      );
+
+      if (response.statusCode != 201) {
+        throw Exception('Failed to create booking: ${response.statusCode}');
+      }
+
+      final Map<String, dynamic> data = json.decode(response.body);
+      return data;
+    } catch (e, stackTrace) {
+      print('Error in createBooking: $e');
+      print('Stack trace: $stackTrace');
+      rethrow;
+    }
+  }
+
   Future<Map<String, dynamic>> _fetchPaymentDetails() async {
     try {
       final service = await _fetchService(widget.serviceId);
       final provider = await _fetchProvider(widget.providerId);
-      final travellingExp = 100.0;
-      final platformCharge = (provider.price ?? 0.0) * 0.1;
-      final otherCharges = 25.0;
-      final totalAmount =
-          provider.price! + travellingExp + platformCharge + otherCharges;
+
+      final double travellingExp = 100.0;
+      final double platformCharge = provider.price ?? 0 * 0.1;
+      final double otherCharges = 25.0;
+      final double totalAmount =
+          (provider.price ?? 0) + travellingExp + platformCharge + otherCharges;
 
       return {
         'service': service,
         'provider': provider,
         'paymentBreakdown': {
-          'basePrice': provider.price,
+          'basePrice': provider.price ?? 0,
           'travellingExp': travellingExp,
           'platformCharge': platformCharge,
           'otherCharges': otherCharges,
@@ -88,141 +223,160 @@ class _PaymentConfirmationPageState extends State<PaymentConfirmationPage> {
         },
       };
     } catch (e) {
-      debugPrint('Error fetching payment details: $e');
-      throw Exception('Error fetching payment details');
+      _logError('Error fetching payment details', e);
+      rethrow;
     }
   }
 
   Future<Service> _fetchService(int serviceId) async {
-    final response =
-        await http.get(Uri.parse('${Config.apiUrl}/services/$serviceId'));
-
-    if (response.statusCode != 200) {
-      throw Exception('Failed to fetch service details');
-    }
-
-    // Parse the response body and return the Service model
-    final data = json.decode(response.body);
-    return Service.fromJson(data['data']);
+    return _fetchFromApi(
+        '/services/$serviceId', (data) => Service.fromJson(data));
   }
 
   Future<ServiceProvider> _fetchProvider(int providerId) async {
-    final response = await http
-        .get(Uri.parse('${Config.apiUrl}/service_providers/$providerId'));
-    if (response.statusCode != 200)
-      throw Exception('Failed to fetch provider details');
-    return ServiceProvider.fromJson(json.decode(response.body));
+    return _fetchFromApi('/service_providers/$providerId',
+        (data) => ServiceProvider.fromJson(data));
   }
 
   Future<User> _fetchUserDetails(int userId) async {
-    final response =
-        await http.get(Uri.parse('${Config.apiUrl}/users/$userId'));
-    if (response.statusCode != 200)
-      throw Exception('Failed to fetch user details');
-    return User.fromJson(json.decode(response.body));
+    return _fetchFromApi('/users/$userId', (data) => User.fromJson(data));
   }
 
-  Future<Map<String, dynamic>> _createBooking(double totalAmount) async {
-    final response = await http.post(
-      Uri.parse('${Config.apiUrl}/bookings'),
-      headers: {"Content-Type": "application/json"},
-      body: json.encode({
-        "userId": widget.userId,
-        "serviceId": widget.serviceId,
-        "providerId": widget.providerId,
-        "bookingDate": widget.date,
-        "bookingTime": widget.time,
-        "status": "confirmed",
-        "totalPrice": totalAmount,
-      }),
-    );
+  Future<T> _fetchFromApi<T>(
+      String path, T Function(Map<String, dynamic>) fromJson) async {
+    try {
+      final response = await http.get(Uri.parse('${Config.apiUrl}$path'));
 
-    if (response.statusCode != 201) throw Exception('Failed to create booking');
-    final bookingData = json.decode(response.body);
-    return {'id': bookingData['id'] ?? 0};
+      if (response.statusCode == 200) {
+        final Map<String, dynamic> data =
+            response.body.isNotEmpty ? json.decode(response.body) : {};
+        if (data.isEmpty) throw Exception('No data returned from the API');
+        return fromJson(data);
+      } else {
+        throw Exception(
+            'Failed to load data, status code: ${response.statusCode}');
+      }
+    } catch (e) {
+      print('Error fetching data from $path: $e');
+      rethrow;
+    }
   }
 
-  Future<Map<String, dynamic>> _createPayment(
-      double amount, String transactionId) async {
-    final response = await http.post(
-      Uri.parse('${Config.apiUrl}/payments'),
-      headers: {"Content-Type": "application/json"},
-      body: json.encode({
-        "bookingId": _bookingId ?? 0,
-        "userId": widget.userId,
-        "serviceId": widget.serviceId,
-        "providerId": widget.providerId,
-        "paymentDate": DateTime.now().toIso8601String(),
-        "amount": amount,
-        "status": "completed",
-        "paymentMethod": "Razorpay",
-        "transactionId": transactionId,
-      }),
-    );
-
-    if (response.statusCode != 201)
-      throw Exception('Failed to create payment record');
-    final paymentData = json.decode(response.body);
-    return {'paymentId': paymentData['paymentId'] ?? 0};
+  void _logError(String message, dynamic error) {
+    debugPrint('$message: $error');
   }
 
-  void _handlePaymentSuccess(PaymentSuccessResponse response) async {
+  Future<void> _handlePaymentError(PaymentFailureResponse response) async {
     if (_isProcessing) return;
-    setState(() {
-      _isProcessing = true;
-    });
+    setState(() => _isProcessing = true);
 
     try {
+      // Get payment details even for failed payments
       final paymentDetails = await paymentDetailsFuture;
-      final totalAmount = paymentDetails['paymentBreakdown']['totalAmount'];
-      final bookingData = await _createBooking(totalAmount);
-      _bookingId = bookingData['id'];
+      final totalAmount =
+          paymentDetails['paymentBreakdown']['totalAmount'] ?? 0.0;
 
-      final paymentData =
-          await _createPayment(totalAmount, response.paymentId!);
-      if (!mounted) return;
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (context) => PaymentSuccessPage(
-            userId: widget.userId,
-            amount: totalAmount,
-            bookingId: _bookingId ?? 0,
-            paymentId: paymentData['paymentId'] ?? 0,
-            serviceId: widget.serviceId,
-            providerId: widget.providerId,
-            paymentDate: DateTime.now().toIso8601String(),
-            status: 'completed',
-            paymentMethod: 'Razorpay',
-            transactionId: response.paymentId!,
-          ),
-        ),
+      // Create booking for failed payment if not already created
+      if (_bookingId == null) {
+        final bookingData = await _createBooking(totalAmount);
+        _bookingId = bookingData['bookingId'] is String
+            ? int.tryParse(bookingData['bookingId']) ?? 0
+            : bookingData['bookingId'] ?? 0;
+      }
+
+      if (_bookingId == 0) {
+        throw Exception('Invalid Booking ID for failed payment');
+      }
+
+      // Create payment record for failed transaction
+      final paymentData = await _createPayment(
+        totalAmount,
+        'failed_${DateTime.now().millisecondsSinceEpoch}', // Generate unique ID for failed payment
+        isSuccessful: false,
       );
-    } catch (e) {
+
+      if (paymentData == null || paymentData['paymentId'] == null) {
+        throw Exception('Failed to record payment failure');
+      }
+
+      // Log payment failure details
+      print('Payment failure recorded:');
+      print('Error Code: ${response.code}');
+      print('Error Message: ${response.message}');
+      print('Payment ID: ${paymentData['paymentId']}');
+      print('Booking ID: $_bookingId');
+
+      if (!mounted) return;
+
+      // Navigate to failure page with only the supported parameters
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
           builder: (context) => PaymentFailurePage(
-              userId: widget.userId, errorMessage: 'Payment failed: $e'),
+            userId: widget.userId,
+            errorMessage: response.message ?? 'Payment failed',
+          ),
+        ),
+      );
+    } catch (e, stackTrace) {
+      print('Error handling payment failure: $e');
+      print('Stack trace: $stackTrace');
+
+      if (!mounted) return;
+
+      // Fallback navigation
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (context) => PaymentFailurePage(
+            userId: widget.userId,
+            errorMessage: 'Payment failed: ${response.message}',
+          ),
         ),
       );
     } finally {
-      setState(() {
-        _isProcessing = false;
-      });
+      if (mounted) {
+        setState(() => _isProcessing = false);
+      }
     }
   }
 
-  void _handlePaymentError(PaymentFailureResponse response) {
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(
-        builder: (context) => PaymentFailurePage(
-          userId: widget.userId,
-          errorMessage: response.message ?? 'Payment error',
-        ),
-      ),
-    );
+// Existing _createPayment method
+  Future<Map<String, dynamic>> _createPayment(
+    double amount,
+    String transactionId, {
+    bool isSuccessful = true,
+  }) async {
+    try {
+      final response = await http.post(
+        Uri.parse('${Config.apiUrl}/payments'),
+        headers: {"Content-Type": "application/json"},
+        body: json.encode({
+          "bookingId": _bookingId ?? 0,
+          "userId": widget.userId ?? 0,
+          "serviceId": widget.serviceId ?? 0,
+          "providerId": widget.providerId ?? 0,
+          "paymentDate": DateTime.now().toIso8601String(),
+          "amount": amount,
+          "status": isSuccessful ? "completed" : "failed",
+          "paymentMethod": "Razorpay",
+          "transactionId": transactionId,
+        }),
+      );
+
+      if (response.statusCode == 201) {
+        final Map<String, dynamic> data = json.decode(response.body);
+        return data;
+      } else {
+        throw Exception(
+          'Failed to create payment record, Status Code: ${response.statusCode}',
+        );
+      }
+    } catch (e, stackTrace) {
+      print('Error creating payment record: $e');
+      print('Stack trace: $stackTrace');
+      rethrow;
+    }
   }
 
   void _startPayment(double amount) {
@@ -332,26 +486,23 @@ class _PaymentConfirmationPageState extends State<PaymentConfirmationPage> {
               ),
             ),
             const SizedBox(height: AppTheme.smallSpacing),
-            _buildDetailRow('Service ID', service.serviceId.toString()),
-            _buildDetailRow('Service Name', service.name),
-            const SizedBox(height: AppTheme.mediumSpacing),
-            Text(
-              'Provider Details',
-              style: AppTheme.textTheme.titleMedium?.copyWith(
-                color: Colors.black87,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: AppTheme.smallSpacing),
-            _buildDetailRow('Provider Name', provider.name),
-            _buildDetailRow(
-                'Rating',
-                provider.averageRating != null
-                    ? '${provider.averageRating} ★'
-                    : 'No Rating'),
+            _buildDetailRow('Service', service.name),
+            _buildDetailRow('Provider', provider.name),
+            _buildDetailRow('Scheduled on', widget.date),
+            _buildDetailRow('Scheduled at', widget.time),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildDetailRow(String label, String value) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(label),
+        Text(value),
+      ],
     );
   }
 
@@ -370,19 +521,8 @@ class _PaymentConfirmationPageState extends State<PaymentConfirmationPage> {
               ),
             ),
             const SizedBox(height: AppTheme.smallSpacing),
-            _buildDetailRow('Date', widget.date),
-            _buildDetailRow('Time', widget.time),
-            const SizedBox(height: AppTheme.smallSpacing),
-            FutureBuilder<User>(
-              future: userDetails,
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting)
-                  return CircularProgressIndicator();
-                if (snapshot.hasError) return Text('Error: ${snapshot.error}');
-                final user = snapshot.data!;
-                return _buildDetailRow('User Name', user.name);
-              },
-            ),
+            _buildDetailRow('Address ID', widget.addressId.toString()),
+            _buildDetailRow('Schedule ID', widget.scheduleId.toString()),
           ],
         ),
       ),
@@ -404,35 +544,19 @@ class _PaymentConfirmationPageState extends State<PaymentConfirmationPage> {
               ),
             ),
             const SizedBox(height: AppTheme.smallSpacing),
-            _buildDetailRow('Base Price', '\$${paymentBreakdown['basePrice']}'),
             _buildDetailRow(
-                'Travelling Exp', '\$${paymentBreakdown['travellingExp']}'),
+                'Base Price', paymentBreakdown['basePrice'].toString()),
             _buildDetailRow(
-                'Platform Charge', '\$${paymentBreakdown['platformCharge']}'),
+                'Travelling Exp', paymentBreakdown['travellingExp'].toString()),
+            _buildDetailRow('Platform Charge',
+                paymentBreakdown['platformCharge'].toString()),
             _buildDetailRow(
-                'Other Charges', '\$${paymentBreakdown['otherCharges']}'),
-            const SizedBox(height: AppTheme.smallSpacing),
+                'Other Charges', paymentBreakdown['otherCharges'].toString()),
             _buildDetailRow(
-                'Total Amount', '\$${paymentBreakdown['totalAmount']}'),
+                'Total Amount', paymentBreakdown['totalAmount'].toString()),
           ],
         ),
       ),
-    );
-  }
-
-  Widget _buildDetailRow(String label, String value) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(
-          label,
-          style: AppTheme.textTheme.bodyMedium?.copyWith(color: Colors.black),
-        ),
-        Text(
-          value,
-          style: AppTheme.textTheme.bodyMedium?.copyWith(color: Colors.black),
-        ),
-      ],
     );
   }
 }
