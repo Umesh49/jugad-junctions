@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:jugad_junction/theme/theme.dart';
-
-import 'bottom_nav_bar.dart';
+import 'package:jugad_junction/util/login_page.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -17,8 +16,7 @@ class MyApp extends StatelessWidget {
       title: 'Jugad Junction',
       theme: AppTheme.lightTheme,
       themeMode: ThemeMode.system,
-      home:
-          BottomNavBar(userId: 1), // Replace with actual user ID when available
+      home: LoginPage(), // Replace with actual user ID when available
     );
   }
 }

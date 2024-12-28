@@ -11,6 +11,7 @@ const scheduleRoutes = require('./routes/scheduleRoutes');
 const ratingReviewRoutes = require('./routes/ratingReviewRoutes');
 const taskPhotoRoutes = require('./routes/taskPhotoRoutes');
 const addressRoutes = require('./routes/addressRoutes');
+const utilsRoutes = require('./routes/utilsRoutes');
 const config = require('./config');
 
 const app = express();
@@ -35,6 +36,7 @@ app.use('/', scheduleRoutes);
 app.use('/', ratingReviewRoutes);
 app.use('/', taskPhotoRoutes);
 app.use('/', addressRoutes);
+app.use('/', utilsRoutes);
 
 app.get('/', (req, res) => {
   res.send('Welcome to the Node.js API server!');
