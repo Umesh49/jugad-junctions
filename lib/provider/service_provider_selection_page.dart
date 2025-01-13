@@ -162,65 +162,59 @@ class _ServiceProviderSelectionPageState
 
   Widget _buildProviderTile(ServiceProvider provider, bool isSelected) =>
       ListTile(
-        leading: CircleAvatar(
-          backgroundColor: AppTheme.primaryColor.withOpacity(0.1),
-          child: Text(
-            provider.name[0],
-            style: const TextStyle(color: AppTheme.primaryColor),
-          ),
-        ),
-        title: Text(
-          provider.name,
-          style: AppTheme.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        subtitle: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                const Icon(LucideIcons.star, color: Colors.amber, size: 16),
-                const SizedBox(width: 4),
-                Text(
-                  '${provider.averageRating?.toStringAsFixed(1) ?? 'No rating'} (${provider.reviewCount ?? 0} reviews)',
-                  style: AppTheme.textTheme.bodyMedium,
-                ),
-              ],
+          leading: CircleAvatar(
+            backgroundColor: AppTheme.primaryColor.withValues(
+              red: AppTheme.primaryColor.r,
+              green: AppTheme.primaryColor.g,
+              blue: AppTheme.primaryColor.b,
+              alpha: (AppTheme.primaryColor.a * 0.1),
             ),
-          ],
-        ),
-        trailing: Container(
-          padding: const EdgeInsets.symmetric(
-              vertical: 4, horizontal: AppTheme.smallSpacing),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(4),
-            color: isSelected
-                ? AppTheme.primaryColor.withOpacity(0.2)
-                : Colors.transparent,
+            child: Text(
+              provider.name[0],
+              style: const TextStyle(color: AppTheme.primaryColor),
+            ),
           ),
-          child: Text(
-            '₹${provider.price ?? 0}/hr', // Changed to ₹ symbol
-            style: AppTheme.textTheme.titleMedium
-                ?.copyWith(color: AppTheme.secondaryColor),
+          title: Text(
+            provider.name,
+            style: AppTheme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.bold,
+            ),
           ),
-        ),
-      );
-
-  Widget _buildRatingInfo(double rating, int reviewCount) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        const Icon(LucideIcons.star, color: Colors.amber, size: 16),
-        const SizedBox(width: 4),
-        Text(
-          '$rating ($reviewCount reviews)',
-          style: AppTheme.textTheme.bodyMedium?.copyWith(color: Colors.white),
-        ),
-      ],
-    );
-  }
-
+          subtitle: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Icon(LucideIcons.star, color: Colors.amber, size: 16),
+                  const SizedBox(width: 4),
+                  Text(
+                    '${provider.averageRating?.toStringAsFixed(1) ?? 'No rating'} (${provider.reviewCount ?? 0} reviews)',
+                    style: AppTheme.textTheme.bodyMedium,
+                  ),
+                ],
+              ),
+            ],
+          ),
+          trailing: Container(
+            padding: const EdgeInsets.symmetric(
+                vertical: 4, horizontal: AppTheme.smallSpacing),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(4),
+              color: isSelected
+                  ? AppTheme.primaryColor.withValues(
+                      red: AppTheme.primaryColor.r,
+                      green: AppTheme.primaryColor.g,
+                      blue: AppTheme.primaryColor.b,
+                      alpha: (AppTheme.primaryColor.a * 0.2),
+                    )
+                  : Colors.transparent,
+            ),
+            child: Text(
+              '₹${provider.price ?? 0}/hr', // Changed to ₹ symbol
+              style: AppTheme.textTheme.titleMedium
+                  ?.copyWith(color: AppTheme.secondaryColor),
+            ),
+          ));
   Widget _buildInfoChips(ServiceProvider provider) => Padding(
         padding: const EdgeInsets.all(AppTheme.smallSpacing),
         child: Row(

@@ -387,7 +387,11 @@ class _HomePageState extends State<HomePage> {
                       ),
                     ),
                     child: Container(
-                      decoration: AppTheme.glassmorphismDecoration,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(AppTheme
+                            .mediumBorderRadius), // Circular border for the container
+                      ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -486,7 +490,7 @@ class _HomePageState extends State<HomePage> {
                     child: Text(
                       'No past services yet',
                       style: TextStyle(
-                        color: Colors.white.withOpacity(0.7),
+                        color: Colors.white.withValues(alpha: 0.7),
                         fontSize: 16,
                       ),
                     ),
@@ -535,7 +539,8 @@ class _HomePageState extends State<HomePage> {
                                       'Service description not available',
                                   style: TextStyle(
                                       fontSize: 12,
-                                      color: Colors.white.withOpacity(0.7)),
+                                      color:
+                                          Colors.white.withValues(alpha: 0.7)),
                                 ),
                               ],
                             ),

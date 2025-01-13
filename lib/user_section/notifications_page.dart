@@ -57,8 +57,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
-              AppTheme.backgroundColor.withOpacity(0.1),
-              AppTheme.surfaceColor.withOpacity(0.05),
+              AppTheme.backgroundColor.withAlpha(25), // 10% opacity (255 scale)
+              AppTheme.surfaceColor.withAlpha(13), // 5% opacity
             ],
           ),
         ),
@@ -120,16 +120,16 @@ class _NotificationsPageState extends State<NotificationsPage> {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Colors.white.withOpacity(0.15),
-            Colors.white.withOpacity(0.05),
+            Colors.white.withAlpha(38), // ~15% opacity
+            Colors.white.withAlpha(13), // ~5% opacity
           ],
         ),
         borderGradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Colors.white.withOpacity(0.6),
-            Colors.white.withOpacity(0.6),
+            Colors.white.withAlpha(153), // ~60% opacity
+            Colors.white.withAlpha(153), // ~60% opacity
           ],
         ),
         height: 130,
@@ -141,7 +141,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.1),
+                  color: Colors.white.withAlpha(26), // ~10% opacity (255 scale)
                   shape: BoxShape.circle,
                 ),
                 child:
@@ -174,7 +174,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                     Text(
                       notification['time'],
                       style: TextStyle(
-                        color: Colors.white.withOpacity(0.6),
+                        color: Colors.white.withAlpha(153), // ~60% opacity
                         fontSize: 12,
                       ),
                     ),

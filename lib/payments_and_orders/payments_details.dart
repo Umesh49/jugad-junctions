@@ -174,7 +174,7 @@ class _PaymentDetailsPageState extends State<PaymentDetailsPage> {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: _getStatusColor(status).withOpacity(0.2),
+        color: _getStatusColor(status),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(

@@ -1,4 +1,4 @@
 module.exports = {
-  serverIP: '192.168.238.142',
+  serverIP: '192.168.25.142',
   port: 3000
 };
