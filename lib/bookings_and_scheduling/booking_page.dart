@@ -148,12 +148,14 @@ class _BookingsPageState extends State<BookingsPage> {
             color: AppTheme.surfaceColor,
             borderRadius: BorderRadius.circular(AppTheme.mediumBorderRadius),
             border: Border.all(
-              color: Colors.black.withOpacity(0.1), // Softens the border color
+              color: Colors.black
+                  .withAlpha(25), // Light border color (opacity ~0.1)
               width: 1, // Adjust the width of the border
             ),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.1), // Light shadow for depth
+                color: Colors.black
+                    .withAlpha(25), // Light shadow color (opacity ~0.1)
                 blurRadius: 8, // Softens the shadow
                 offset: const Offset(0, 4), // Slight offset to create depth
               ),

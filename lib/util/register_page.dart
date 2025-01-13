@@ -94,8 +94,8 @@ class _RegisterPageState extends State<RegisterPage> {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
-              AppTheme.primaryColor,
-              AppTheme.primaryColor.withOpacity(0.8),
+              AppTheme.primaryColor.withAlpha(230),
+              AppTheme.primaryColor.withAlpha(180),
             ],
           ),
         ),

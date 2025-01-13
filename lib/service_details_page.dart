@@ -151,13 +151,6 @@ class _ServiceDetailsPageState extends State<ServiceDetailsPage> {
           style: AppTheme.textTheme.headlineSmall?.copyWith(
             color: Colors.white,
             fontWeight: FontWeight.bold,
-            shadows: [
-              Shadow(
-                blurRadius: 10.0,
-                color: Colors.black.withOpacity(0.5),
-                offset: Offset(2.0, 2.0),
-              ),
-            ],
           ),
         ),
         background: FutureBuilder<Service>(
@@ -170,18 +163,6 @@ class _ServiceDetailsPageState extends State<ServiceDetailsPage> {
                   Image.network(
                     '${Config.apiUrl}/${snapshot.data!.imageUrl}',
                     fit: BoxFit.cover,
-                  ),
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          Colors.transparent,
-                          Colors.black.withOpacity(0.7),
-                        ],
-                      ),
-                    ),
                   ),
                 ],
               );
@@ -451,10 +432,6 @@ class _ServiceDetailsPageState extends State<ServiceDetailsPage> {
   Widget _buildSelectProviderButton(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(AppTheme.mediumSpacing),
-      decoration: BoxDecoration(
-        color: AppTheme.surfaceColor,
-        boxShadow: AppTheme.softShadow,
-      ),
       child: ElevatedButton(
         onPressed: () {
           Navigator.of(context).push(
