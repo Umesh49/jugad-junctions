@@ -19,7 +19,7 @@ class PremiumCard extends StatelessWidget {
       duration: AppTheme.mediumAnimationDuration,
       decoration: BoxDecoration(
         color: useGlassmorphism
-            ? Colors.white.withValues(alpha: 0.2)
+            ? Colors.white.withOpacity(0.2)
             : AppTheme.cardTheme.color,
         borderRadius: BorderRadius.circular(20),
       ),

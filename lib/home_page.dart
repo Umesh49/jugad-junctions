@@ -490,7 +490,7 @@ class _HomePageState extends State<HomePage> {
                     child: Text(
                       'No past services yet',
                       style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.7),
+                        color: Colors.white.withOpacity(0.7),
                         fontSize: 16,
                       ),
                     ),
@@ -540,7 +540,7 @@ class _HomePageState extends State<HomePage> {
                                   style: TextStyle(
                                       fontSize: 12,
                                       color:
-                                          Colors.white.withValues(alpha: 0.7)),
+                                          Colors.white.withOpacity( 0.7)),
                                 ),
                               ],
                             ),

@@ -43,7 +43,7 @@ class PremiumTextField extends StatelessWidget {
           suffixIcon: suffixIcon,
         ).applyDefaults(AppTheme.inputDecorationTheme),
         style: AppTheme.textTheme.bodyLarge?.copyWith(
-          color: AppTheme.textColor.withValues(alpha: 0.9),
+          color: AppTheme.textColor.withOpacity(0.9),
         ),
       ),
     );

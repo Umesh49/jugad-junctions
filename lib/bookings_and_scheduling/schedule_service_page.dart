@@ -261,7 +261,7 @@ class _ScheduleServicePageState extends State<ScheduleServicePage> {
                 }
               : null, // Disable button if conditions are not met
           style: ElevatedButton.styleFrom(
-            backgroundColor: AppTheme.primaryColor.withValues(alpha: 0.3),
+            backgroundColor: AppTheme.primaryColor.withOpacity(0.3),
             disabledBackgroundColor:
                 Colors.grey.shade400, // Disabled state color
             shape: RoundedRectangleBorder(
