@@ -127,17 +127,17 @@ class _ServiceProviderSelectionPageState
       );
 
   Widget _buildFixedButton() => Container(
-            padding: const EdgeInsets.all(AppTheme.mediumSpacing),
-            decoration: BoxDecoration(
-              color: Colors.transparent,
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.1),
-                  blurRadius: 10,
-                  offset: const Offset(0, -5),
-                ),
-              ],
+        padding: const EdgeInsets.all(AppTheme.mediumSpacing),
+        decoration: BoxDecoration(
+          color: Colors.transparent,
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.1),
+              blurRadius: 10,
+              offset: const Offset(0, -5),
             ),
+          ],
+        ),
         child: PremiumButton(
           text: 'Schedule Service',
           onPressed: selectedProvider != null
@@ -179,7 +179,7 @@ class _ServiceProviderSelectionPageState
                   const SizedBox(width: 4),
                   Text(
                     '${provider.averageRating?.toStringAsFixed(1) ?? 'No rating'} (${provider.reviewCount ?? 0} reviews)',
-                    style: AppTheme.textTheme.bodyMedium,
+                    style: AppTheme.textTheme.bodySmall,
                   ),
                 ],
               ),
@@ -191,8 +191,7 @@ class _ServiceProviderSelectionPageState
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(4),
               color: isSelected
-                  ? AppTheme.primaryColor.withOpacity(0.2
-                    )
+                  ? AppTheme.primaryColor.withOpacity(0.2)
                   : Colors.transparent,
             ),
             child: Text(
@@ -208,7 +207,7 @@ class _ServiceProviderSelectionPageState
           children: [
             _buildInfoChip(
                 LucideIcons.award, '${provider.experience ?? 0} years exp.'),
-            _buildInfoChip(LucideIcons.calendar, 'Available today'),
+            _buildInfoChip(LucideIcons.calendar, 'Available'),
             _buildInfoChip(LucideIcons.phone, provider.phone ?? 'No phone'),
           ],
         ),

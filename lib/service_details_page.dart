@@ -374,12 +374,21 @@ class _ServiceDetailsPageState extends State<ServiceDetailsPage> {
           children: [
             ClipRRect(
               borderRadius: BorderRadius.vertical(
-                  top: Radius.circular(AppTheme.mediumBorderRadius)),
-              child: Image.network(
-                '${Config.apiUrl}/${service.imageUrl}',
-                fit: BoxFit.cover,
-                height: 170,
-                width: double.infinity,
+                top: Radius.circular(AppTheme.mediumBorderRadius),
+              ),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final double width = constraints.maxWidth;
+                  final double height = width * 0.65;
+                  return SizedBox(
+                    width: width,
+                    height: height * 1.3,
+                    child: Image.network(
+                      '${Config.apiUrl}/${service.imageUrl}',
+                      fit: BoxFit.cover,
+                    ),
+                  );
+                },
               ),
             ),
             Padding(
@@ -409,9 +418,11 @@ class _ServiceDetailsPageState extends State<ServiceDetailsPage> {
                       ),
                       Row(
                         children: [
-                          Icon(Icons.star,
-                              color: Colors.amber,
-                              size: AppTheme.smallIconSize),
+                          Icon(
+                            Icons.star,
+                            color: Colors.amber,
+                            size: AppTheme.smallIconSize,
+                          ),
                           Text(
                             rating?.toStringAsFixed(1) ?? 'No Rating',
                             style: AppTheme.textTheme.bodySmall,

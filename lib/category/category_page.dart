@@ -72,6 +72,10 @@ class _CategoryPageState extends State<CategoryPage> {
 
   @override
   Widget build(BuildContext context) {
+    final screenWidth = MediaQuery.of(context).size.width;
+    final imageHeight = screenWidth < 600 ? 120.0 : 150.0;
+    final textSize = screenWidth < 600 ? 14.0 : 16.0;
+
     return Scaffold(
       appBar: AppBar(
         foregroundColor: Colors.white,
@@ -84,144 +88,149 @@ class _CategoryPageState extends State<CategoryPage> {
       body: isLoading
           ? const Center(child: CircularProgressIndicator())
           : errorMessage.isNotEmpty
-          ? Center(
-        child: Text(
-          errorMessage,
-          style: AppTheme.textTheme.bodyLarge
-              ?.copyWith(color: AppTheme.errorColor),
-        ),
-      )
-          : services.isEmpty
-          ? Center(
-        child: Text(
-          'No services available in this category.',
-          style: AppTheme.textTheme.bodyLarge
-              ?.copyWith(color: AppTheme.textColorLight),
-        ),
-      )
-          : Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (categoryDescription.isNotEmpty)
-            Padding(
-              padding:
-              const EdgeInsets.all(AppTheme.mediumSpacing),
-              child: Text(
-                categoryDescription,
-                style: AppTheme.textTheme.bodyLarge,
-              ),
-            ),
-          Expanded(
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final crossAxisCount = constraints.maxWidth < 600
-                    ? 1
-                    : constraints.maxWidth < 900
-                    ? 2
-                    : 3;
-                return GridView.builder(
-                  padding: const EdgeInsets.all(
-                      AppTheme.mediumSpacing),
-                  gridDelegate:
-                  SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: crossAxisCount,
-                    crossAxisSpacing: AppTheme.mediumSpacing,
-                    mainAxisSpacing: AppTheme.mediumSpacing,
-                    childAspectRatio: 3 / 2,
+              ? Center(
+                  child: Text(
+                    errorMessage,
+                    style: AppTheme.textTheme.bodyLarge
+                        ?.copyWith(color: AppTheme.errorColor),
                   ),
-                  itemCount: services.length,
-                  itemBuilder: (context, index) {
-                    final service = services[index];
-                    return GestureDetector(
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) =>
-                                ServiceDetailsPage(
-                                  serviceId: service.serviceId!,
-                                  userId: widget.userId,
-                                ),
-                          ),
-                        );
-                      },
-                      child: Card(
-                        child: Column(
-                          crossAxisAlignment:
-                          CrossAxisAlignment.start,
-                          children: [
-                            ClipRRect(
-                              borderRadius: const BorderRadius.only(
-                                  topLeft:
-                                  Radius.circular(AppTheme
-                                      .smallBorderRadius),
-                                  topRight:
-                                  Radius.circular(AppTheme
-                                      .smallBorderRadius)),
-                              child: _buildServiceImage(
-                                  service.imageUrl),
-                            ),
-                            Padding(
-                              padding: const EdgeInsets.all(
-                                  AppTheme.smallSpacing),
-                              child: Column(
-                                crossAxisAlignment:
-                                CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    service.name,
-                                    style: AppTheme
-                                        .textTheme.titleMedium,
-                                    maxLines: 1,
-                                    overflow:
-                                    TextOverflow.ellipsis,
-                                  ),
-                                  Text(
-                                    '₹${service.price.toStringAsFixed(2)}',
-                                    style: AppTheme
-                                        .textTheme.bodyLarge
-                                        ?.copyWith(
-                                      color:
-                                      AppTheme.accentColor,
-                                      fontWeight:
-                                      FontWeight.bold,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
+                )
+              : services.isEmpty
+                  ? Center(
+                      child: Text(
+                        'No services available in this category.',
+                        style: AppTheme.textTheme.bodyLarge
+                            ?.copyWith(color: AppTheme.textColorLight),
                       ),
-                    );
-                  },
-                );
-              },
-            ),
-          ),
-        ],
-      ),
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (categoryDescription.isNotEmpty)
+                          Padding(
+                            padding:
+                                const EdgeInsets.all(AppTheme.mediumSpacing),
+                            child: Text(
+                              categoryDescription,
+                              style: AppTheme.textTheme.bodyLarge,
+                            ),
+                          ),
+                        Expanded(
+                          child: LayoutBuilder(
+                            builder: (context, constraints) {
+                              final crossAxisCount = constraints.maxWidth < 600
+                                  ? 1
+                                  : constraints.maxWidth < 900
+                                      ? 2
+                                      : 3;
+                              return GridView.builder(
+                                padding: const EdgeInsets.all(
+                                    AppTheme.mediumSpacing),
+                                gridDelegate:
+                                    SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: crossAxisCount,
+                                  crossAxisSpacing: AppTheme.mediumSpacing,
+                                  mainAxisSpacing: AppTheme.mediumSpacing,
+                                  childAspectRatio: 3 / 2,
+                                ),
+                                itemCount: services.length,
+                                itemBuilder: (context, index) {
+                                  final service = services[index];
+                                  return GestureDetector(
+                                    onTap: () {
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (context) =>
+                                              ServiceDetailsPage(
+                                            serviceId: service.serviceId!,
+                                            userId: widget.userId,
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                    child: Card(
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(
+                                            AppTheme.smallBorderRadius),
+                                      ),
+                                      elevation: 4,
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          ClipRRect(
+                                            borderRadius:
+                                                const BorderRadius.only(
+                                              topLeft: Radius.circular(
+                                                  AppTheme.smallBorderRadius),
+                                              topRight: Radius.circular(
+                                                  AppTheme.smallBorderRadius),
+                                            ),
+                                            child: _buildServiceImage(
+                                                service.imageUrl, imageHeight),
+                                          ),
+                                          Padding(
+                                            padding: const EdgeInsets.all(
+                                                AppTheme.smallSpacing),
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  service.name,
+                                                  style: AppTheme
+                                                      .textTheme.titleMedium,
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                ),
+                                                SizedBox(height: 4),
+                                                Text(
+                                                  '₹${service.price.toStringAsFixed(2)}',
+                                                  style: AppTheme
+                                                      .textTheme.bodyLarge
+                                                      ?.copyWith(
+                                                    color: AppTheme.accentColor,
+                                                    fontWeight: FontWeight.bold,
+                                                    fontSize: textSize,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  );
+                                },
+                              );
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
     );
   }
 
-  Widget _buildServiceImage(String? imageUrl) {
+  Widget _buildServiceImage(String? imageUrl, double height) {
     return imageUrl != null
         ? Image.network(
-      '${Config.apiUrl}/${imageUrl}',
-      width: double.infinity,
-      height: 100,
-      fit: BoxFit.cover,
-      errorBuilder: (context, error, stackTrace) {
-        return _buildPlaceholderImage();
-      },
-    )
-        : _buildPlaceholderImage();
+            '${Config.apiUrl}/${imageUrl}',
+            width: double.infinity,
+            height: height,
+            fit: BoxFit.cover,
+            errorBuilder: (context, error, stackTrace) {
+              return _buildPlaceholderImage(height);
+            },
+          )
+        : _buildPlaceholderImage(height);
   }
 
-  Widget _buildPlaceholderImage() {
+  Widget _buildPlaceholderImage(double height) {
     return Container(
       width: double.infinity,
-      height: 100,
+      height: height,
       color: AppTheme.secondaryColor,
       child: Icon(
         Icons.miscellaneous_services,

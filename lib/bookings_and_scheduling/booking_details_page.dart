@@ -199,7 +199,7 @@ class _BookingDetailsPageState extends State<BookingDetailsPage> {
     return Scaffold(
       appBar: AppBar(
         title: Text('Booking Details',
-            style: AppTheme.textTheme.headlineMedium
+            style: AppTheme.textTheme.headlineSmall
                 ?.copyWith(color: Colors.white)),
         backgroundColor: AppTheme.primaryColor,
         elevation: 0,

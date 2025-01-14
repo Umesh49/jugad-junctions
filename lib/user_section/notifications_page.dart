@@ -49,6 +49,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
 
   @override
   Widget build(BuildContext context) {
+    final screenWidth = MediaQuery.of(context).size.width;
+
     return Scaffold(
       backgroundColor: AppTheme.primaryColor,
       body: Container(
@@ -57,8 +59,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
-              AppTheme.backgroundColor.withAlpha(25), // 10% opacity (255 scale)
-              AppTheme.surfaceColor.withAlpha(13), // 5% opacity
+              AppTheme.backgroundColor.withAlpha(25),
+              AppTheme.surfaceColor.withAlpha(13),
             ],
           ),
         ),
@@ -70,22 +72,22 @@ class _NotificationsPageState extends State<NotificationsPage> {
                 snap: true,
                 backgroundColor: Colors.transparent,
                 elevation: 0,
-                title: const Text(
+                title: Text(
                   'Notifications',
                   style: TextStyle(
                     color: Colors.white,
-                    fontSize: 24,
+                    fontSize: screenWidth > 600 ? 28 : 24,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
                 actions: [
                   TextButton(
                     onPressed: _clearAllNotifications,
-                    child: const Text(
+                    child: Text(
                       'Clear All',
                       style: TextStyle(
                         color: Colors.white,
-                        fontSize: 16,
+                        fontSize: screenWidth > 600 ? 18 : 16,
                       ),
                     ),
                   ),
@@ -94,7 +96,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
               SliverList(
                 delegate: SliverChildBuilderDelegate(
                   (context, index) {
-                    return _buildNotificationItem(index);
+                    return _buildNotificationItem(index, screenWidth);
                   },
                   childCount: notifications.length,
                 ),
@@ -106,10 +108,14 @@ class _NotificationsPageState extends State<NotificationsPage> {
     );
   }
 
-  Widget _buildNotificationItem(int index) {
+  Widget _buildNotificationItem(int index, double screenWidth) {
     final notification = notifications[index];
+    final screenHeight = MediaQuery.of(context).size.height;
+    final containerHeight = screenHeight * 0.2;
+
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+      padding: EdgeInsets.symmetric(
+          horizontal: screenWidth > 600 ? 40 : 20, vertical: 10),
       child: GlassmorphicContainer(
         width: double.infinity,
         borderRadius: 15,
@@ -120,62 +126,63 @@ class _NotificationsPageState extends State<NotificationsPage> {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Colors.white.withAlpha(38), // ~15% opacity
-            Colors.white.withAlpha(13), // ~5% opacity
+            Colors.white.withAlpha(38),
+            Colors.white.withAlpha(13),
           ],
         ),
         borderGradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Colors.white.withAlpha(153), // ~60% opacity
-            Colors.white.withAlpha(153), // ~60% opacity
+            Colors.white.withAlpha(153),
+            Colors.white.withAlpha(153),
           ],
         ),
-        height: 130,
+        height: containerHeight,
         child: Padding(
           padding: const EdgeInsets.all(15),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
-                padding: const EdgeInsets.all(12),
+                padding: EdgeInsets.all(screenWidth > 600 ? 16 : 12),
                 decoration: BoxDecoration(
-                  color: Colors.white.withAlpha(26), // ~10% opacity (255 scale)
+                  color: Colors.white.withAlpha(26),
                   shape: BoxShape.circle,
                 ),
-                child:
-                    Icon(notification['icon'], color: Colors.white, size: 24),
+                child: Icon(notification['icon'],
+                    color: Colors.white, size: screenWidth > 600 ? 28 : 24),
               ),
-              const SizedBox(width: 15),
+              SizedBox(width: screenWidth > 600 ? 20 : 15),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       notification['category'],
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: Colors.white,
-                        fontSize: 14,
+                        fontSize: screenWidth > 600 ? 16 : 14,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-                    const SizedBox(height: 8),
+                    SizedBox(height: screenWidth > 600 ? 10 : 8),
                     Text(
                       notification['message'],
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: Colors.white,
-                        fontSize: 16,
+                        fontSize: screenWidth > 600 ? 18 : 16,
                       ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
+                      softWrap: true,
                     ),
-                    const SizedBox(height: 8),
+                    SizedBox(height: screenWidth > 600 ? 10 : 8),
                     Text(
                       notification['time'],
                       style: TextStyle(
-                        color: Colors.white.withAlpha(153), // ~60% opacity
-                        fontSize: 12,
+                        color: Colors.white.withAlpha(153),
+                        fontSize: screenWidth > 600 ? 14 : 12,
                       ),
                     ),
                   ],
