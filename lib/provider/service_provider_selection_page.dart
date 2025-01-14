@@ -127,22 +127,17 @@ class _ServiceProviderSelectionPageState
       );
 
   Widget _buildFixedButton() => Container(
-        padding: const EdgeInsets.all(AppTheme.mediumSpacing),
-        decoration: BoxDecoration(
-          color: Colors.transparent,
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(
-                red: Colors.black.r,
-                green: Colors.black.g,
-                blue: Colors.black.b,
-                alpha: (Colors.black.a * 0.1),
-              ),
-              blurRadius: 10,
-              offset: const Offset(0, -5),
+            padding: const EdgeInsets.all(AppTheme.mediumSpacing),
+            decoration: BoxDecoration(
+              color: Colors.transparent,
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.1),
+                  blurRadius: 10,
+                  offset: const Offset(0, -5),
+                ),
+              ],
             ),
-          ],
-        ),
         child: PremiumButton(
           text: 'Schedule Service',
           onPressed: selectedProvider != null
@@ -163,12 +158,7 @@ class _ServiceProviderSelectionPageState
   Widget _buildProviderTile(ServiceProvider provider, bool isSelected) =>
       ListTile(
           leading: CircleAvatar(
-            backgroundColor: AppTheme.primaryColor.withValues(
-              red: AppTheme.primaryColor.r,
-              green: AppTheme.primaryColor.g,
-              blue: AppTheme.primaryColor.b,
-              alpha: (AppTheme.primaryColor.a * 0.1),
-            ),
+            backgroundColor: AppTheme.primaryColor.withOpacity(0.1),
             child: Text(
               provider.name[0],
               style: const TextStyle(color: AppTheme.primaryColor),
@@ -201,11 +191,7 @@ class _ServiceProviderSelectionPageState
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(4),
               color: isSelected
-                  ? AppTheme.primaryColor.withValues(
-                      red: AppTheme.primaryColor.r,
-                      green: AppTheme.primaryColor.g,
-                      blue: AppTheme.primaryColor.b,
-                      alpha: (AppTheme.primaryColor.a * 0.2),
+                  ? AppTheme.primaryColor.withOpacity(0.2
                     )
                   : Colors.transparent,
             ),

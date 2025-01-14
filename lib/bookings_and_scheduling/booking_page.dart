@@ -1,9 +1,7 @@
 import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:lucide_icons/lucide_icons.dart';
-
 import '../components/premium_card.dart';
 import '../config.dart';
 import '../models/Booking.dart';
@@ -29,7 +27,6 @@ class _BookingsPageState extends State<BookingsPage> {
     _bookingsFuture = fetchBookings(widget.userId);
   }
 
-  // Function to refresh data
   Future<void> _refreshData() async {
     setState(() {
       _bookingsFuture = fetchBookings(widget.userId);
@@ -38,6 +35,9 @@ class _BookingsPageState extends State<BookingsPage> {
 
   @override
   Widget build(BuildContext context) {
+    final screenWidth = MediaQuery.of(context).size.width;
+    final screenHeight = MediaQuery.of(context).size.height;
+
     return Scaffold(
       backgroundColor: AppTheme.backgroundColor,
       body: SafeArea(
@@ -64,10 +64,16 @@ class _BookingsPageState extends State<BookingsPage> {
                 slivers: [
                   _buildAppBar(),
                   SliverPadding(
-                    padding: const EdgeInsets.all(AppTheme.mediumSpacing),
+                    padding: EdgeInsets.symmetric(
+                      vertical: screenHeight * 0.02,
+                      horizontal: screenWidth * 0.05,
+                    ),
                     sliver: SliverList(
                       delegate: SliverChildBuilderDelegate(
-                        (context, index) => _buildOrderCard(bookings[index]),
+                            (context, index) => _buildOrderCard(
+                          bookings[index],
+                          screenWidth,
+                        ),
                         childCount: bookings.length,
                       ),
                     ),
@@ -101,7 +107,7 @@ class _BookingsPageState extends State<BookingsPage> {
               children: [
                 Icon(
                   Icons.calendar_today,
-                  size: 64,
+                  size: MediaQuery.of(context).size.width * 0.15,
                   color: Colors.black,
                 ),
                 const SizedBox(height: 16),
@@ -137,27 +143,25 @@ class _BookingsPageState extends State<BookingsPage> {
     );
   }
 
-  Widget _buildOrderCard(Booking booking) {
+  Widget _buildOrderCard(Booking booking, double screenWidth) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: AppTheme.mediumSpacing),
+      padding: EdgeInsets.only(bottom: MediaQuery.of(context).size.height * 0.02),
       child: PremiumCard(
         useGlassmorphism: true,
         child: Container(
-          padding: const EdgeInsets.all(AppTheme.largeBorderRadius),
+          padding: EdgeInsets.all(screenWidth * 0.05),
           decoration: BoxDecoration(
             color: AppTheme.surfaceColor,
             borderRadius: BorderRadius.circular(AppTheme.mediumBorderRadius),
             border: Border.all(
-              color: Colors.black
-                  .withAlpha(25), // Light border color (opacity ~0.1)
-              width: 1, // Adjust the width of the border
+              color: Colors.black.withAlpha(25),
+              width: 1,
             ),
             boxShadow: [
               BoxShadow(
-                color: Colors.black
-                    .withAlpha(25), // Light shadow color (opacity ~0.1)
-                blurRadius: 8, // Softens the shadow
-                offset: const Offset(0, 4), // Slight offset to create depth
+                color: Colors.black.withAlpha(25),
+                blurRadius: 8,
+                offset: const Offset(0, 4),
               ),
             ],
           ),
@@ -170,71 +174,86 @@ class _BookingsPageState extends State<BookingsPage> {
                   Text(
                     'Booking ID: ${booking.bookingId}',
                     style: AppTheme.textTheme.headlineSmall?.copyWith(
-                        color: AppTheme.primaryColor,
-                        fontWeight: FontWeight.bold),
+                      color: AppTheme.primaryColor,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   _buildStatusChip(booking.status),
                 ],
               ),
-              const SizedBox(height: AppTheme.mediumSpacing),
-              _buildInfoRow(Icons.miscellaneous_services,
-                  'Service: ${booking.serviceName}', AppTheme.textColor),
-              const SizedBox(height: AppTheme.smallSpacing),
-              _buildInfoRow(Icons.person, 'Provider: ${booking.providerName}',
-                  AppTheme.textColorLight),
-              const SizedBox(height: AppTheme.mediumSpacing),
+              SizedBox(height: screenWidth * 0.02),
+              _buildInfoRow(
+                  Icons.miscellaneous_services,
+                  'Service: ${booking.serviceName}',
+                  AppTheme.textColor,
+                  screenWidth),
+              SizedBox(height: screenWidth * 0.015),
+              _buildInfoRow(
+                  Icons.person,
+                  'Provider: ${booking.providerName}',
+                  AppTheme.textColorLight,
+                  screenWidth),
+              SizedBox(height: screenWidth * 0.02),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
                     'Price: ₹${booking.totalPrice.toStringAsFixed(2)}',
                     style: AppTheme.textTheme.bodyLarge?.copyWith(
-                        color: AppTheme.secondaryColor,
-                        fontWeight: FontWeight.bold),
+                      color: AppTheme.secondaryColor,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       Text(
                         'Date: ${booking.formattedDate}',
-                        style: AppTheme.textTheme.bodySmall
-                            ?.copyWith(color: AppTheme.textColorLight),
+                        style: AppTheme.textTheme.bodySmall?.copyWith(
+                          color: AppTheme.textColorLight,
+                        ),
                       ),
                       Text(
                         'Time: ${booking.formattedTime}',
-                        style: AppTheme.textTheme.bodySmall
-                            ?.copyWith(color: AppTheme.textColorLight),
+                        style: AppTheme.textTheme.bodySmall?.copyWith(
+                          color: AppTheme.textColorLight,
+                        ),
                       ),
                     ],
                   ),
                 ],
               ),
-              const SizedBox(height: AppTheme.largeSpacing),
+              SizedBox(height: screenWidth * 0.04),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
-                  _buildActionButton(LucideIcons.fileText, 'View Details', () {
-                    print(
-                        'Navigating to BookingDetailsPage with bookingId: ${booking.bookingId}');
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => BookingDetailsPage(
-                          bookingId: booking.bookingId!,
-                          userId: widget.userId,
-                        ),
-                      ),
-                    );
-                  }),
                   _buildActionButton(
-                      LucideIcons.messageCircle, 'Contact Support', () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const HelpSupportPage(),
-                      ),
-                    );
-                  }),
+                    LucideIcons.fileText,
+                    'View Details',
+                        () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => BookingDetailsPage(
+                            bookingId: booking.bookingId!,
+                            userId: widget.userId,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                  _buildActionButton(
+                    LucideIcons.messageCircle,
+                    'Contact Support',
+                        () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const HelpSupportPage(),
+                        ),
+                      );
+                    },
+                  ),
                 ],
               ),
             ],
@@ -244,11 +263,12 @@ class _BookingsPageState extends State<BookingsPage> {
     );
   }
 
-  Widget _buildInfoRow(IconData icon, String label, Color textColor) {
+  Widget _buildInfoRow(
+      IconData icon, String label, Color textColor, double screenWidth) {
     return Row(
       children: [
-        Icon(icon, color: AppTheme.primaryColor, size: AppTheme.mediumIconSize),
-        const SizedBox(width: AppTheme.smallSpacing),
+        Icon(icon, color: AppTheme.primaryColor, size: screenWidth * 0.06),
+        SizedBox(width: screenWidth * 0.03),
         Expanded(
           child: Text(
             label,

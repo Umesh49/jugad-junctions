@@ -172,11 +172,11 @@ class _ProfilePageState extends State<ProfilePage> {
               const SizedBox(height: AppTheme.smallSpacing),
               Text(user.email,
                   style: AppTheme.textTheme.bodyMedium
-                      ?.copyWith(color: Colors.white.withValues(alpha: 0.7))),
+                      ?.copyWith(color: Colors.white.withOpacity(0.7))),
               const SizedBox(height: AppTheme.smallSpacing),
               Text(user.phone ?? 'Phone not available',
                   style: AppTheme.textTheme.bodyMedium
-                      ?.copyWith(color: Colors.white.withValues(alpha: 0.7))),
+                      ?.copyWith(color: Colors.white.withOpacity(0.7))),
             ],
           ),
         ),

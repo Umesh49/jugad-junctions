@@ -130,8 +130,8 @@ class _AddressPageState extends State<AddressPage> {
                         subtitle: Text(
                           '${address.city}, ${address.state}\n${address.postalCode}, ${address.country}',
                           style: TextStyle(
-                            color: AppTheme.textColor.withValues(
-                                alpha: (AppTheme.textColor.a * 0.7).toDouble()),
+                            color: AppTheme.textColor.withOpacity(
+                                0.7),
                           ),
                         ),
                         trailing: Row(

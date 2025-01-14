@@ -161,12 +161,12 @@ class AppTheme {
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(20),
     ),
-    shadowColor: Colors.black.withValues(alpha: 25),
+    shadowColor: Colors.black.withOpacity(0.25),
   );
 
   static final ChipThemeData chipTheme = ChipThemeData(
     backgroundColor: surfaceColor,
-    disabledColor: textColorLight.withValues(alpha: 31),
+    disabledColor: textColorLight.withOpacity(0.31),
     selectedColor: primaryColor,
     secondarySelectedColor: secondaryColor,
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -175,7 +175,7 @@ class AppTheme {
     brightness: Brightness.light,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(20),
-      side: BorderSide(color: primaryColor.withValues(alpha: 127)),
+      side: BorderSide(color: primaryColor.withOpacity(0.127)),
     ),
   );
 
@@ -184,15 +184,15 @@ class AppTheme {
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
       colors: [
-        Colors.white.withValues(alpha: 51),
-        Colors.white.withValues(alpha: 13),
+        Colors.white.withOpacity( 51),
+        Colors.white.withOpacity( 13),
       ],
     ),
     borderRadius: BorderRadius.circular(20),
-    border: Border.all(color: Colors.white.withValues(alpha: 51)),
+    border: Border.all(color: Colors.white.withOpacity(0.51)),
     boxShadow: [
       BoxShadow(
-        color: Colors.black.withValues(alpha: 25),
+        color: Colors.black.withOpacity( 25),
         blurRadius: 10,
         spreadRadius: 5,
       ),
@@ -227,7 +227,7 @@ class AppTheme {
 
   static List<BoxShadow> get softShadow => [
         BoxShadow(
-          color: Colors.black.withValues(alpha: 13),
+          color: Colors.black.withOpacity(0.13),
           blurRadius: 10,
           spreadRadius: 0,
         ),
@@ -235,20 +235,20 @@ class AppTheme {
 
   static List<BoxShadow> get mediumShadow => [
         BoxShadow(
-          color: Colors.black.withValues(alpha: 25),
+          color: Colors.black.withOpacity(0.25),
           blurRadius: 20,
           spreadRadius: 5,
         ),
       ];
 
   static LinearGradient get primaryButtonGradient => LinearGradient(
-        colors: [primaryColor, primaryColor.withValues(alpha: 204)],
+        colors: [primaryColor, primaryColor.withOpacity(0.204)],
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
       );
 
   static LinearGradient get secondaryButtonGradient => LinearGradient(
-        colors: [secondaryColor, secondaryColor.withValues(alpha: 204)],
+        colors: [secondaryColor, secondaryColor.withOpacity(0.204)],
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
       );
