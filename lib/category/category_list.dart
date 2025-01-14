@@ -29,6 +29,11 @@ class CategoryList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final screenWidth = MediaQuery.of(context).size.width;
+    final crossAxisCount = screenWidth > 600 ? 3 : 2;
+    final childAspectRatio =
+        screenWidth > 600 ? 1.0 : 0.75; // Adjusted for taller boxes
+
     return Scaffold(
       backgroundColor: AppTheme.backgroundColor,
       appBar: AppBar(
@@ -64,11 +69,11 @@ class CategoryList extends StatelessWidget {
               padding:
                   const EdgeInsets.symmetric(vertical: AppTheme.mediumSpacing),
               itemCount: categories.length,
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: crossAxisCount,
                 crossAxisSpacing: AppTheme.mediumSpacing,
                 mainAxisSpacing: AppTheme.mediumSpacing,
-                childAspectRatio: 1,
+                childAspectRatio: childAspectRatio,
               ),
               itemBuilder: (context, index) {
                 final category = categories[index];
@@ -101,39 +106,51 @@ class CategoryList extends StatelessWidget {
                         ),
                       ],
                     ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(12.0),
-                          child: Image.network(
-                            category.icon != null &&
-                                    category.icon!.startsWith('http')
-                                ? category.icon!
-                                : '${Config.apiUrl}/${category.icon ?? 'service/default.jpg'}', // Directly use Config.apiUrl
-                            height: 120.0,
-                            width: 120.0,
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) {
-                              return Image.asset(
-                                'assets/images/default.jpg',
-                                height: 120.0,
-                                width: 120.0,
-                                fit: BoxFit.cover,
-                              );
-                            },
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppTheme.smallSpacing),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(12.0),
+                            child: Image.network(
+                              category.icon != null &&
+                                      category.icon!.startsWith('http')
+                                  ? category.icon!
+                                  : '${Config.apiUrl}/${category.icon ?? 'service/default.jpg'}',
+                              height: screenWidth > 600
+                                  ? 160.0
+                                  : 140.0, // Increased height
+                              width: screenWidth > 600 ? 160.0 : 140.0,
+                              fit: BoxFit.cover,
+                              errorBuilder: (context, error, stackTrace) {
+                                return Image.asset(
+                                  'assets/images/default.jpg',
+                                  height: screenWidth > 600
+                                      ? 160.0
+                                      : 140.0, // Increased height
+                                  width: screenWidth > 600 ? 160.0 : 140.0,
+                                  fit: BoxFit.cover,
+                                );
+                              },
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: AppTheme.smallSpacing),
-                        Text(
-                          category.name,
-                          style: AppTheme.textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w500,
-                            color: AppTheme.textColor,
+                          const SizedBox(
+                              height:
+                                  AppTheme.mediumSpacing), // Added more spacing
+                          Text(
+                            category.name,
+                            style: AppTheme.textTheme.titleLarge?.copyWith(
+                              fontWeight: FontWeight.w500,
+                              color: AppTheme.textColor,
+                            ),
+                            textAlign: TextAlign.center,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                          textAlign: TextAlign.center,
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 );
