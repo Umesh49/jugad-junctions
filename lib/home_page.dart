@@ -152,6 +152,12 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
+    final mediaQuery = MediaQuery.of(context);
+    final screenWidth = mediaQuery.size.width;
+    final screenHeight = mediaQuery.size.height;
+    final isSmallScreen = screenWidth < 360;
+    final paddingValue = screenWidth * 0.04;
+
     return Scaffold(
       body: Container(
         decoration: BoxDecoration(
@@ -163,18 +169,26 @@ class _HomePageState extends State<HomePage> {
         ),
         child: SafeArea(
           child: isLoading
-              ? _buildLoadingState()
+              ? Center(child: CircularProgressIndicator())
               : errorMessage.isNotEmpty
-                  ? _buildErrorState()
+                  ? Center(
+                      child: Text(errorMessage,
+                          style: TextStyle(color: Colors.white)))
                   : RefreshIndicator(
                       onRefresh: fetchData,
                       child: CustomScrollView(
                         slivers: [
                           _buildAppBar(),
-                          SliverToBoxAdapter(child: _buildHeroSection()),
-                          SliverToBoxAdapter(child: _buildCategories()),
-                          SliverToBoxAdapter(child: _buildPopularServices()),
-                          SliverToBoxAdapter(child: _buildPastServices()),
+                          SliverToBoxAdapter(
+                              child: _buildHeroSection(paddingValue)),
+                          SliverToBoxAdapter(
+                              child: _buildCategories(screenWidth)),
+                          SliverToBoxAdapter(
+                              child: _buildPopularServices(
+                                  screenWidth, isSmallScreen, paddingValue)),
+                          SliverToBoxAdapter(
+                              child: _buildPastServices(
+                                  screenWidth, paddingValue)),
                         ],
                       ),
                     ),
@@ -183,78 +197,18 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget _buildLoadingState() {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          CircularProgressIndicator(
-            valueColor: AlwaysStoppedAnimation<Color>(AppTheme.secondaryColor),
-          ),
-          SizedBox(height: AppTheme.mediumSpacing),
-          Text(
-            'Loading...',
-            style:
-                AppTheme.textTheme.titleMedium?.copyWith(color: Colors.white),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildErrorState() {
-    return Center(
-      child: Container(
-        padding: EdgeInsets.all(AppTheme.mediumSpacing),
-        decoration: AppTheme.glassmorphismDecoration,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.error_outline,
-                color: AppTheme.errorColor, size: AppTheme.largeIconSize),
-            SizedBox(height: AppTheme.mediumSpacing),
-            Text(
-              'Oops! Something went wrong.',
-              style: AppTheme.textTheme.titleLarge
-                  ?.copyWith(color: AppTheme.errorColor),
-            ),
-            SizedBox(height: AppTheme.smallSpacing),
-            Text(
-              errorMessage,
-              style: AppTheme.textTheme.bodyMedium
-                  ?.copyWith(color: AppTheme.textColorLight),
-              textAlign: TextAlign.center,
-            ),
-            SizedBox(height: AppTheme.mediumSpacing),
-            ElevatedButton(
-              onPressed: fetchData,
-              child: Text('Try Again'),
-              style: AppTheme.elevatedButtonTheme.style,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _buildAppBar() {
     return SliverAppBar(
       backgroundColor: Colors.transparent,
-      floating: true,
-      title: Text(
-        AppTheme.appName,
-        style: AppTheme.textTheme.headlineMedium?.copyWith(color: Colors.white),
-      ),
+      elevation: 0,
+      title: Text('Home', style: TextStyle(color: Colors.white)),
       actions: [
         IconButton(
-          icon: Icon(Icons.notifications_outlined,
-              color: Colors.white, size: AppTheme.mediumIconSize),
+          icon: Icon(Icons.notifications, color: Colors.white),
           onPressed: () {
             Navigator.push(
               context,
-              MaterialPageRoute(
-                builder: (context) => NotificationsPage(),
-              ),
+              MaterialPageRoute(builder: (context) => NotificationsPage()),
             );
           },
         ),
@@ -262,13 +216,13 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget _buildHeroSection() {
+  Widget _buildHeroSection(double padding) {
     return Container(
-      padding: EdgeInsets.all(AppTheme.largeSpacing),
+      padding: EdgeInsets.all(padding),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(height: AppTheme.smallSpacing),
+          SizedBox(height: padding * 0.5),
           Text(
             AppTheme.appTagline,
             style: AppTheme.textTheme.titleMedium
@@ -279,9 +233,12 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget _buildCategories() {
+  Widget _buildCategories(double screenWidth) {
+    final itemWidth = screenWidth * 0.25;
+    final itemHeight = itemWidth * 1.2;
+
     return Container(
-      height: 120,
+      height: itemHeight,
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
         itemCount: categories.length,
@@ -297,18 +254,18 @@ class _HomePageState extends State<HomePage> {
               ),
             ),
             child: Container(
-              width: 100,
-              margin: EdgeInsets.symmetric(horizontal: AppTheme.smallSpacing),
+              width: itemWidth,
+              margin: EdgeInsets.symmetric(horizontal: screenWidth * 0.02),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Container(
-                    width: 60,
-                    height: 60,
+                    width: itemWidth * 0.6,
+                    height: itemWidth * 0.6,
                     decoration: BoxDecoration(
                       color:
                           AppTheme.surfaceColor.withAlpha((0.25 * 255).toInt()),
-                      borderRadius: BorderRadius.circular(30),
+                      borderRadius: BorderRadius.circular(itemWidth * 0.3),
                     ),
                     child: Center(
                       child: Text(
@@ -318,14 +275,16 @@ class _HomePageState extends State<HomePage> {
                       ),
                     ),
                   ),
-                  SizedBox(height: AppTheme.smallSpacing),
+                  SizedBox(height: itemWidth * 0.1),
                   Text(
                     categories[index].name,
                     style: AppTheme.textTheme.bodyMedium?.copyWith(
-                        color: Colors.white.withAlpha((0.9 * 255).toInt())),
+                      color: Colors.white.withAlpha((0.9 * 255).toInt()),
+                      fontSize: itemWidth * 0.14,
+                    ),
                     textAlign: TextAlign.center,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+                    maxLines: 1, // Limit text to 1 line
+                    overflow: TextOverflow.ellipsis, // Show ... for overflow
                   ),
                 ],
               ),
@@ -336,9 +295,13 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget _buildPopularServices() {
+  Widget _buildPopularServices(
+      double screenWidth, bool isSmallScreen, double padding) {
+    final crossAxisCount = screenWidth < 600 ? 2 : 3;
+    final aspectRatio = isSmallScreen ? 0.65 : 0.75;
+
     return Container(
-      padding: EdgeInsets.all(AppTheme.largeSpacing),
+      padding: EdgeInsets.all(padding),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -347,122 +310,20 @@ class _HomePageState extends State<HomePage> {
             style:
                 AppTheme.textTheme.headlineSmall?.copyWith(color: Colors.white),
           ),
-          SizedBox(height: AppTheme.mediumSpacing),
+          SizedBox(height: padding),
           GridView.builder(
             gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              crossAxisSpacing: AppTheme.mediumSpacing,
-              mainAxisSpacing: AppTheme.mediumSpacing,
-              childAspectRatio: 0.75,
+              crossAxisCount: crossAxisCount,
+              crossAxisSpacing: padding * 0.8,
+              mainAxisSpacing: padding * 0.8,
+              childAspectRatio: aspectRatio,
             ),
             itemCount: popularServices.length,
             shrinkWrap: true,
             physics: NeverScrollableScrollPhysics(),
             itemBuilder: (context, index) {
               final service = popularServices[index];
-
-              return FutureBuilder<double>(
-                future:
-                    fetchAverageRating(service.serviceId!), // Fetch rating here
-                builder: (context, snapshot) {
-                  double averageRating = 0.0;
-                  String ratingText = 'No ratings';
-                  if (snapshot.connectionState == ConnectionState.done) {
-                    if (snapshot.hasData) {
-                      averageRating = snapshot.data!;
-                      ratingText = '${averageRating.toStringAsFixed(1)} ★';
-                    } else if (snapshot.hasError) {
-                      ratingText = '0.0';
-                    }
-                  }
-
-                  return GestureDetector(
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => ServiceDetailsPage(
-                          serviceId: service.serviceId!,
-                          userId: widget.userId,
-                        ),
-                      ),
-                    ),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(AppTheme
-                            .mediumBorderRadius), // Circular border for the container
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          ClipRRect(
-                            borderRadius: BorderRadius.vertical(
-                                top: Radius.circular(
-                                    AppTheme.mediumBorderRadius)),
-                            child: Image.network(
-                              '${Config.apiUrl}/${service.imageUrl}',
-                              height: 160,
-                              width: double.infinity,
-                              fit: BoxFit.cover,
-                              errorBuilder: (context, error, stackTrace) {
-                                return Container(
-                                  height: 80,
-                                  color: AppTheme.surfaceColor,
-                                  child: Center(
-                                    child: Text(
-                                      'No Image Available',
-                                      style: AppTheme.textTheme.bodySmall
-                                          ?.copyWith(color: Colors.white),
-                                    ),
-                                  ),
-                                );
-                              },
-                            ),
-                          ),
-                          Expanded(
-                            child: Padding(
-                              padding: EdgeInsets.all(AppTheme.mediumSpacing),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Text(
-                                    service.name,
-                                    style: AppTheme.textTheme.titleMedium
-                                        ?.copyWith(
-                                      color: AppTheme.primaryColor,
-                                    ),
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                  Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      Text(
-                                        '₹${service.price.toStringAsFixed(2)}',
-                                        style: AppTheme.textTheme.titleSmall
-                                            ?.copyWith(
-                                                color: AppTheme.secondaryColor),
-                                      ),
-                                      Text(
-                                        ratingText,
-                                        style: AppTheme.textTheme.bodySmall
-                                            ?.copyWith(color: Colors.amber),
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                },
-              );
+              return _buildServiceCard(service, context, screenWidth);
             },
           ),
         ],
@@ -470,9 +331,114 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget _buildPastServices() {
+  Widget _buildServiceCard(
+      Service service, BuildContext context, double screenWidth) {
+    return FutureBuilder<double>(
+      future: fetchAverageRating(service.serviceId!),
+      builder: (context, snapshot) {
+        double averageRating = 0.0;
+        String ratingText = 'No ratings';
+        if (snapshot.connectionState == ConnectionState.done) {
+          if (snapshot.hasData) {
+            averageRating = snapshot.data!;
+            ratingText = '${averageRating.toStringAsFixed(1)} ★';
+          } else if (snapshot.hasError) {
+            ratingText = '0.0';
+          }
+        }
+
+        return GestureDetector(
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => ServiceDetailsPage(
+                serviceId: service.serviceId!,
+                userId: widget.userId,
+              ),
+            ),
+          ),
+          child: Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(AppTheme.mediumBorderRadius),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.vertical(
+                    top: Radius.circular(AppTheme.mediumBorderRadius),
+                  ),
+                  child: AspectRatio(
+                    aspectRatio: 16 / 15,
+                    child: Image.network(
+                      '${Config.apiUrl}/${service.imageUrl}',
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) {
+                        return Container(
+                          color: AppTheme.surfaceColor,
+                          child: Center(
+                            child: Text(
+                              'No Image',
+                              style: AppTheme.textTheme.bodySmall
+                                  ?.copyWith(color: Colors.white),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.all(screenWidth * 0.02),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          service.name,
+                          style: AppTheme.textTheme.titleMedium?.copyWith(
+                            color: AppTheme.primaryColor,
+                            fontSize: screenWidth * 0.035,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              '₹${service.price.toStringAsFixed(2)}',
+                              style: AppTheme.textTheme.titleSmall?.copyWith(
+                                color: AppTheme.secondaryColor,
+                                fontSize: screenWidth * 0.032,
+                              ),
+                            ),
+                            Text(
+                              ratingText,
+                              style: AppTheme.textTheme.bodySmall?.copyWith(
+                                color: Colors.amber,
+                                fontSize: screenWidth * 0.03,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildPastServices(double screenWidth, double padding) {
     return Container(
-      padding: EdgeInsets.all(AppTheme.largeSpacing),
+      padding: EdgeInsets.all(padding),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -481,79 +447,86 @@ class _HomePageState extends State<HomePage> {
             style:
                 AppTheme.textTheme.headlineSmall?.copyWith(color: Colors.white),
           ),
-          SizedBox(height: AppTheme.mediumSpacing),
-          // Check if pastServices is empty
+          SizedBox(height: padding),
           pastServices.isEmpty
               ? Center(
                   child: Container(
-                    padding: EdgeInsets.symmetric(vertical: 20),
+                    padding: EdgeInsets.symmetric(vertical: padding),
                     child: Text(
                       'No past services yet',
                       style: TextStyle(
                         color: Colors.white.withOpacity(0.7),
-                        fontSize: 16,
+                        fontSize: screenWidth * 0.04,
                       ),
                     ),
                   ),
                 )
               : Column(
                   children: pastServices.map((service) {
-                    return Padding(
-                      padding: EdgeInsets.symmetric(vertical: 8),
-                      child: Row(
-                        children: [
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(10),
-                            child: Image.network(
-                              '${Config.apiUrl}/${service.imageUrl}',
-                              width: 70,
-                              height: 70,
-                              fit: BoxFit.cover,
-                              errorBuilder: (context, error, stackTrace) {
-                                return Container(
-                                  width: 50,
-                                  height: 50,
-                                  color: AppTheme.surfaceColor,
-                                  child: Center(
-                                    child: Icon(
-                                      Icons.image_not_supported,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                );
-                              },
-                            ),
-                          ),
-                          SizedBox(width: AppTheme.mediumSpacing),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  service.name,
-                                  style: TextStyle(
-                                      fontSize: 16, color: Colors.white),
-                                ),
-                                Text(
-                                  service.description ??
-                                      'Service description not available',
-                                  style: TextStyle(
-                                      fontSize: 12,
-                                      color:
-                                          Colors.white.withOpacity( 0.7)),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Text(
-                            '₹${service.price.toStringAsFixed(2)}',
-                            style: TextStyle(fontSize: 16, color: Colors.white),
-                          ),
-                        ],
-                      ),
-                    );
+                    return _buildPastServiceItem(service, screenWidth, padding);
                   }).toList(),
                 ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPastServiceItem(
+      Service service, double screenWidth, double padding) {
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: padding * 0.5),
+      child: Row(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(padding),
+            child: Image.network(
+              '${Config.apiUrl}/${service.imageUrl}',
+              width: screenWidth * 0.2,
+              height: screenWidth * 0.2,
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) {
+                return Container(
+                  width: screenWidth * 0.2,
+                  height: screenWidth * 0.2,
+                  color: AppTheme.surfaceColor,
+                  child: Icon(
+                    Icons.image_not_supported,
+                    color: Colors.white,
+                    size: screenWidth * 0.08,
+                  ),
+                );
+              },
+            ),
+          ),
+          SizedBox(width: padding),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  service.name,
+                  style: TextStyle(
+                    fontSize: screenWidth * 0.04,
+                    color: Colors.white,
+                  ),
+                ),
+                Text(
+                  service.description ?? 'Service description not available',
+                  style: TextStyle(
+                    fontSize: screenWidth * 0.035,
+                    color: Colors.white.withOpacity(0.7),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Text(
+            '₹${service.price.toStringAsFixed(2)}',
+            style: TextStyle(
+              fontSize: screenWidth * 0.04,
+              color: Colors.white,
+            ),
+          ),
         ],
       ),
     );

@@ -1,7 +1,9 @@
 import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:lucide_icons/lucide_icons.dart';
+
 import '../components/premium_card.dart';
 import '../config.dart';
 import '../models/Booking.dart';
@@ -70,7 +72,7 @@ class _BookingsPageState extends State<BookingsPage> {
                     ),
                     sliver: SliverList(
                       delegate: SliverChildBuilderDelegate(
-                            (context, index) => _buildOrderCard(
+                        (context, index) => _buildOrderCard(
                           bookings[index],
                           screenWidth,
                         ),
@@ -145,7 +147,8 @@ class _BookingsPageState extends State<BookingsPage> {
 
   Widget _buildOrderCard(Booking booking, double screenWidth) {
     return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.of(context).size.height * 0.02),
+      padding:
+          EdgeInsets.only(bottom: MediaQuery.of(context).size.height * 0.02),
       child: PremiumCard(
         useGlassmorphism: true,
         child: Container(
@@ -171,13 +174,18 @@ class _BookingsPageState extends State<BookingsPage> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    'Booking ID: ${booking.bookingId}',
-                    style: AppTheme.textTheme.headlineSmall?.copyWith(
-                      color: AppTheme.primaryColor,
-                      fontWeight: FontWeight.bold,
+                  Flexible(
+                    child: Text(
+                      'Booking ID: ${booking.bookingId}',
+                      style: AppTheme.textTheme.bodyLarge?.copyWith(
+                        // Use smaller text style
+                        color: AppTheme.primaryColor,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
+                  SizedBox(width: 8),
                   _buildStatusChip(booking.status),
                 ],
               ),
@@ -188,11 +196,8 @@ class _BookingsPageState extends State<BookingsPage> {
                   AppTheme.textColor,
                   screenWidth),
               SizedBox(height: screenWidth * 0.015),
-              _buildInfoRow(
-                  Icons.person,
-                  'Provider: ${booking.providerName}',
-                  AppTheme.textColorLight,
-                  screenWidth),
+              _buildInfoRow(Icons.person, 'Provider: ${booking.providerName}',
+                  AppTheme.textColorLight, screenWidth),
               SizedBox(height: screenWidth * 0.02),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -230,7 +235,7 @@ class _BookingsPageState extends State<BookingsPage> {
                   _buildActionButton(
                     LucideIcons.fileText,
                     'View Details',
-                        () {
+                    () {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
@@ -244,8 +249,8 @@ class _BookingsPageState extends State<BookingsPage> {
                   ),
                   _buildActionButton(
                     LucideIcons.messageCircle,
-                    'Contact Support',
-                        () {
+                    'Contact Us',
+                    () {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
@@ -283,6 +288,7 @@ class _BookingsPageState extends State<BookingsPage> {
   Widget _buildStatusChip(String status) {
     Color chipColor;
     IconData statusIcon;
+
     switch (status.toLowerCase()) {
       case 'completed':
         chipColor = AppTheme.successColor;
@@ -306,30 +312,43 @@ class _BookingsPageState extends State<BookingsPage> {
     }
 
     return Chip(
-      avatar:
-          Icon(statusIcon, size: AppTheme.smallIconSize, color: Colors.white),
+      avatar: Icon(
+        statusIcon,
+        size: AppTheme.smallIconSize,
+        color: Colors.white,
+      ),
       label: Text(
         status,
-        style: AppTheme.textTheme.bodyMedium
-            ?.copyWith(color: Colors.white, fontWeight: FontWeight.bold),
+        style: AppTheme.textTheme.bodySmall?.copyWith(
+          // Use smaller text style
+          color: Colors.white,
+          fontWeight: FontWeight.bold,
+        ),
       ),
       backgroundColor: chipColor,
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
     );
   }
 
   Widget _buildActionButton(
       IconData icon, String label, VoidCallback onPressed) {
-    return ElevatedButton.icon(
-      icon: Icon(icon, color: Colors.white),
-      label: Text(label, style: const TextStyle(color: Colors.white)),
-      style: ElevatedButton.styleFrom(
-        backgroundColor: AppTheme.primaryColor,
-        padding: const EdgeInsets.all(8),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppTheme.mediumBorderRadius),
+    return TextButton.icon(
+      icon: Icon(icon, color: Colors.white, size: AppTheme.smallIconSize),
+      label: Text(
+        label,
+        style: AppTheme.textTheme.bodyMedium?.copyWith(
+          color: Colors.white,
+          fontWeight: FontWeight.bold,
         ),
-        elevation: 4,
+      ),
+      style: TextButton.styleFrom(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        backgroundColor: AppTheme.primaryColor,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppTheme.smallBorderRadius),
+        ),
+        elevation: 2,
       ),
       onPressed: onPressed,
     );

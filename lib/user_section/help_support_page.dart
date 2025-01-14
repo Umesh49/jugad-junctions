@@ -37,7 +37,7 @@ class HelpSupportPage extends StatelessWidget {
               SliverList(
                 delegate: SliverChildListDelegate([
                   _buildSection(
-                    'Frequently Asked Questions',
+                    'F.A.Q',
                     Icons.question_answer,
                     [
                       _buildFAQItem('How can I cancel a booking?',
@@ -135,7 +135,9 @@ class HelpSupportPage extends StatelessWidget {
         borderRadius: AppTheme.largeBorderRadius,
         child: Padding(
           padding: EdgeInsets.symmetric(
-              vertical: AppTheme.largeSpacing, horizontal: 30),
+            vertical: AppTheme.largeSpacing,
+            horizontal: 30,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -144,7 +146,9 @@ class HelpSupportPage extends StatelessWidget {
                   Icon(icon,
                       color: AppTheme.accentColor,
                       size: AppTheme.largeIconSize),
-                  SizedBox(width: AppTheme.smallSpacing),
+                  SizedBox(
+                    width: AppTheme.smallSpacing,
+                  ),
                   Text(
                     title,
                     style: AppTheme.textTheme.titleLarge?.copyWith(
