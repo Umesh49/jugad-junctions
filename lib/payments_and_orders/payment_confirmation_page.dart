@@ -341,7 +341,6 @@ class _PaymentConfirmationPageState extends State<PaymentConfirmationPage> {
     }
   }
 
-// Existing _createPayment method
   Future<Map<String, dynamic>> _createPayment(
     double amount,
     String transactionId, {

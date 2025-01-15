@@ -47,12 +47,12 @@ class _LoginPageState extends State<LoginPage> {
       if (response.statusCode == 200) {
         final Map<String, dynamic> data = json.decode(response.body);
         final user = User.fromJson(data['user']);
-
-        Navigator.pushReplacement(
+        Navigator.pushAndRemoveUntil(
           context,
           MaterialPageRoute(
             builder: (context) => BottomNavBar(userId: user.userId!),
           ),
+          (Route<dynamic> route) => false,
         );
       } else {
         _showSnackBar(

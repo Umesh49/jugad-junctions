@@ -185,21 +185,25 @@ class _UserProfilePageState extends State<UserProfilePage>
             elevation: 0,
           ),
           body: SafeArea(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(AppTheme.largeSpacing),
-              child: Form(
-                key: _formKey,
-                child: FadeTransition(
-                  opacity: _fadeAnimation,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _buildProfileImage(),
-                      const SizedBox(height: AppTheme.largeSpacing),
-                      _buildUserForm(),
-                      const SizedBox(height: AppTheme.largeSpacing),
-                      _buildSaveButton(),
-                    ],
+            child: RefreshIndicator(
+              onRefresh: _loadUserData,
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(AppTheme.largeSpacing),
+                physics: const AlwaysScrollableScrollPhysics(),
+                child: Form(
+                  key: _formKey,
+                  child: FadeTransition(
+                    opacity: _fadeAnimation,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildProfileImage(),
+                        const SizedBox(height: AppTheme.largeSpacing),
+                        _buildUserForm(),
+                        const SizedBox(height: AppTheme.largeSpacing),
+                        _buildSaveButton(),
+                      ],
+                    ),
                   ),
                 ),
               ),
