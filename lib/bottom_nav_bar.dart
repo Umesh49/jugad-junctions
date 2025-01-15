@@ -44,29 +44,57 @@ class _BottomNavBarState extends State<BottomNavBar> {
     }
   }
 
+  // Show confirmation dialog when the user tries to exit
+  Future<bool> _onWillPop() async {
+    bool exitConfirmed = await showDialog(
+          context: context,
+          builder: (BuildContext context) {
+            return AlertDialog(
+              title: const Text('Confirm Exit'),
+              content: const Text('Are you sure you want to exit?'),
+              actions: <Widget>[
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(false),
+                  child: const Text('No'),
+                ),
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(true),
+                  child: const Text('Yes'),
+                ),
+              ],
+            );
+          },
+        ) ??
+        false;
+    return exitConfirmed;
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 500),
-        child: _children[_currentIndex], // Display the current selected page
-      ),
-      bottomNavigationBar: BottomNavigationBar(
-        onTap: onTabTapped, // Tab selection handler
-        currentIndex: _currentIndex,
-        selectedItemColor: AppTheme.primaryColor,
-        unselectedItemColor: AppTheme.textColorLight,
-        backgroundColor: AppTheme.backgroundColor,
-        type: BottomNavigationBarType.fixed,
-        elevation: 10.0, // Add shadow to give depth
-        items: [
-          _buildNavItem(LucideIcons.home, 'Home', 0),
-          _buildNavItem(LucideIcons.grid, 'Categories', 1),
-          _buildNavItem(LucideIcons.clipboardList, 'Bookings', 2),
-          _buildNavItem(LucideIcons.creditCard, 'Payments',
-              3), // Updated icon for Payments
-          _buildNavItem(LucideIcons.user, 'Profile', 4),
-        ],
+    return WillPopScope(
+      onWillPop: _onWillPop, // Hook for handling back button
+      child: Scaffold(
+        body: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 500),
+          child: _children[_currentIndex], // Display the current selected page
+        ),
+        bottomNavigationBar: BottomNavigationBar(
+          onTap: onTabTapped, // Tab selection handler
+          currentIndex: _currentIndex,
+          selectedItemColor: AppTheme.primaryColor,
+          unselectedItemColor: AppTheme.textColorLight,
+          backgroundColor: AppTheme.backgroundColor,
+          type: BottomNavigationBarType.fixed,
+          elevation: 10.0, // Add shadow to give depth
+          items: [
+            _buildNavItem(LucideIcons.home, 'Home', 0),
+            _buildNavItem(LucideIcons.grid, 'Categories', 1),
+            _buildNavItem(LucideIcons.clipboardList, 'Bookings', 2),
+            _buildNavItem(LucideIcons.creditCard, 'Payments',
+                3), // Updated icon for Payments
+            _buildNavItem(LucideIcons.user, 'Profile', 4),
+          ],
+        ),
       ),
     );
   }

@@ -43,6 +43,12 @@ class _ProfilePageState extends State<ProfilePage> {
     }
   }
 
+  Future<void> _refreshUserProfile() async {
+    setState(() {
+      _userFuture = fetchUserProfile(widget.userId);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -60,85 +66,86 @@ class _ProfilePageState extends State<ProfilePage> {
           }
 
           final user = snapshot.data!;
-          return Container(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: AppTheme.primaryGradient,
+          return RefreshIndicator(
+            onRefresh: _refreshUserProfile,
+            child: Container(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: AppTheme.primaryGradient,
+                ),
               ),
-            ),
-            child: SafeArea(
-              child: CustomScrollView(
-                slivers: [
-                  SliverAppBar(
-                    foregroundColor: Colors.white,
-                    backgroundColor: Colors.transparent,
-                    title: const Text(
-                      'Profile',
-                    ),
-                    floating: true,
-                    actions: [
-                      IconButton(
-                        icon: const Icon(LucideIcons.logOut),
-                        onPressed: () {
-                          Navigator.pushReplacement(
-                            context,
-                            MaterialPageRoute(
-                                builder: (_) => const LoginPage()),
-                          );
-                        },
+              child: SafeArea(
+                child: CustomScrollView(
+                  slivers: [
+                    SliverAppBar(
+                      foregroundColor: Colors.white,
+                      backgroundColor: Colors.transparent,
+                      title: const Text(
+                        'Profile',
                       ),
-                    ],
-                  ),
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.all(AppTheme.mediumSpacing),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          SizedBox(
-                            height: 30,
-                          ),
-                          _buildProfileHeader(user),
-                          const SizedBox(height: AppTheme.largeSpacing),
-                          _buildProfileSection('Personal Information', () {
-                            Navigator.push(
+                      floating: true,
+                      actions: [
+                        IconButton(
+                          icon: const Icon(LucideIcons.logOut),
+                          onPressed: () {
+                            Navigator.pushReplacement(
                               context,
                               MaterialPageRoute(
-                                builder: (_) =>
-                                    UserProfilePage(userId: widget.userId),
-                              ),
+                                  builder: (_) => const LoginPage()),
                             );
-                          }),
-                          _buildProfileSection('Address', () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                  builder: (context) =>
-                                      AddressPage(userId: widget.userId)),
-                            );
-                          }),
-                          _buildProfileSection('Notifications', () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                  builder: (_) => const NotificationsPage()),
-                            );
-                          }),
-                          _buildProfileSection('Help & Support', () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                  builder: (_) => const HelpSupportPage()),
-                            );
-                          }),
-                          const SizedBox(height: AppTheme.largeSpacing),
-                        ],
+                          },
+                        ),
+                      ],
+                    ),
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.all(AppTheme.mediumSpacing),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const SizedBox(height: 30),
+                            _buildProfileHeader(user),
+                            const SizedBox(height: AppTheme.largeSpacing),
+                            _buildProfileSection('Personal Information', () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) =>
+                                      UserProfilePage(userId: widget.userId),
+                                ),
+                              );
+                            }),
+                            _buildProfileSection('Address', () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                    builder: (context) =>
+                                        AddressPage(userId: widget.userId)),
+                              );
+                            }),
+                            _buildProfileSection('Notifications', () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                    builder: (_) => const NotificationsPage()),
+                              );
+                            }),
+                            _buildProfileSection('Help & Support', () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                    builder: (_) => const HelpSupportPage()),
+                              );
+                            }),
+                            const SizedBox(height: AppTheme.largeSpacing),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           );

@@ -31,8 +31,7 @@ class CategoryList extends StatelessWidget {
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.of(context).size.width;
     final crossAxisCount = screenWidth > 600 ? 3 : 2;
-    final childAspectRatio =
-        screenWidth > 600 ? 1.0 : 0.75; // Adjusted for taller boxes
+    final childAspectRatio = screenWidth > 600 ? 1.0 : 0.90;
 
     return Scaffold(
       backgroundColor: AppTheme.backgroundColor,

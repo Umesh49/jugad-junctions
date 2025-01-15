@@ -111,7 +111,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
   Widget _buildNotificationItem(int index, double screenWidth) {
     final notification = notifications[index];
     final screenHeight = MediaQuery.of(context).size.height;
-    final containerHeight = screenHeight * 0.2;
+    final containerHeight = screenHeight * 0.15;
 
     return Padding(
       padding: EdgeInsets.symmetric(
