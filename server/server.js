@@ -46,7 +46,7 @@ app.use((req, res) => {
   res.status(404).json({ message: 'Resource not found' });
 });
 
-app.listen(config.port, config.serverIP, (err) => {
+app.listen(config.port, (err){
   if (err) {
     console.error(`Error starting server: ${err}`);
   } else {

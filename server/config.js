@@ -1,4 +1,3 @@
 module.exports = {
-  serverIP: '192.168.118.242',
-  port: 3000
+  port: process.env.PORT || 3000
 };
