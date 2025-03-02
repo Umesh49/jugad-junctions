@@ -46,10 +46,7 @@ app.use((req, res) => {
   res.status(404).json({ message: 'Resource not found' });
 });
 
-app.listen(config.port, (err){
-  if (err) {
-    console.error(`Error starting server: ${err}`);
-  } else {
-    console.log(`Server is running on http://${config.serverIP}:${config.port}`);
-  }
+const port = process.env.PORT || 3000;
+app.listen(port, () => {
+  console.log(`Server running on port ${port}`);
 });
