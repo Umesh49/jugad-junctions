@@ -1,3 +1,3 @@
 class Config {
-  static const String apiUrl = 'http://192.168.118.142:3000';
+  static const String apiUrl = 'https://jugad-junctions.onrender.com';
 }
