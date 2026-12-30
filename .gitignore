@@ -25,3 +25,8 @@
 
 # iOS build artifact
 **/ios/Flutter/.last_build_id
+# Environment secrets
+.env
+.env.*
+!.env.example
+
